@@ -95,6 +95,34 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--track)}tbody
 .c-win{color:var(--win);font-weight:600}.c-lose{color:var(--lose);font-weight:600}
 .spark{width:100%;height:46px;display:block}.spark .ln{fill:none;stroke:var(--adn);stroke-width:2}.spark .ar{fill:color-mix(in srgb,var(--adn) 16%,transparent)}
 footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:95ch}
+.picker{position:relative}
+.btn.pick{display:inline-flex;gap:6px;align-items:center;border-radius:8px;padding:7px 12px;font-size:14px}
+.btn.pick b{font-weight:600}
+.pickpanel{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:min(420px,calc(100vw - 32px));max-height:min(520px,70vh);overflow:auto;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:10px}
+.pickpanel input{width:100%;font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:8px}
+.pgroup{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 4px}
+.pitem{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:7px 8px;border-radius:8px;cursor:pointer}
+.pitem:hover,.pitem:focus-visible{background:var(--track);outline:none}
+.pitem.on{background:color-mix(in srgb,var(--adn) 14%,transparent);font-weight:600}
+.pitem.all{font-weight:600;border:1px solid var(--line)}
+.pitem .cap{color:var(--ink2);font-size:12px;margin-left:auto;white-space:nowrap}
+.mini{display:inline-flex;gap:2px}.mini i{width:9px;height:9px;border-radius:50%;background:var(--gray)}.mini i.adn{background:var(--adn)}.mini i.na{background:none;border:1px dashed var(--gray)}
+.pop{position:absolute;left:10px;top:10px;width:min(330px,calc(100% - 64px));background:var(--card);border:1px solid var(--adn);border-radius:12px;padding:12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.2);font-size:13px;animation:popin .25s ease-out}
+@keyframes popin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pop h4{margin:0 30px 6px 0;font:600 16px var(--f-display)}.pop .x{position:absolute;right:8px;top:8px;border:0;background:none;color:var(--ink2);font-size:18px;cursor:pointer;line-height:1}
+.pop .pr{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:6px 0;border-top:1px solid var(--line)}
+.pop .pr .k{color:var(--ink2);font-size:12px;grid-column:1/-1}.pop .pr .w{font-weight:600}
+.pop .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.pop .acts .btn{padding:5px 10px;font-size:12px}
+.nat .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.nat .box{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.nat .big{font:600 26px var(--f-display);font-variant-numeric:tabular-nums}.nat .big small{font-size:14px;color:var(--ink2)}
+.nat h3{font-size:14px;margin:16px 0 6px}
+.lst{list-style:none;margin:0;padding:0}.lst li{display:flex;justify-content:space-between;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.lst li:hover{background:var(--track)}.lst li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pbar{display:grid;grid-template-columns:minmax(0,1fr) 120px 28px;gap:8px;align-items:center;padding:3px 0;font-size:13px}
+.pbar .nm{font-weight:500}.pbar .track{height:10px}.pbar .val{font-weight:600}
+@media (max-width:640px){.pop{position:static;width:auto;margin:0;border-radius:0 0 12px 12px;border-width:1px 0 0}}
 @media (max-width:1000px){.main,.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -111,8 +139,15 @@ footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:95ch}
   <div class="main">
     <div>
       <div class="tools">
-        <label class="lab" for="selProv">Provincia</label>
-        <select id="selProv"></select>
+        <div class="picker">
+          <button class="btn pick" id="btnPick" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pickPanel"><span class="lab">Provincia</span> <b id="pickLbl">Todo el país</b> ▾</button>
+          <div class="pickpanel" id="pickPanel" hidden>
+            <input id="pickQ" type="search" placeholder="Buscar provincia o capital…" autocomplete="off" aria-label="Buscar provincia o capital">
+            <button class="pitem all" type="button" data-p="">🇪🇨 Todo el país</button>
+            <div id="pickList"></div>
+          </div>
+        </div>
+        <button class="btn" id="btnPais" type="button">Todo el país</button>
         <span style="display:inline-flex;gap:8px;align-items:center;flex-wrap:nowrap"><span class="lab">Colorear mapa por</span>
         <span class="seg" role="group" aria-label="Colorear mapa por"><button type="button" data-m="Prefectura" aria-pressed="true">Prefectura</button><button type="button" data-m="Alcaldía" aria-pressed="false">Alcaldía capital</button></span></span>
       </div>
@@ -120,6 +155,7 @@ footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:95ch}
         <svg id="map" role="img" aria-label="Mapa de Ecuador por provincias"></svg>
         <div class="zoom"><button class="zbtn" id="zin" aria-label="Acercar">+</button><button class="zbtn" id="zout" aria-label="Alejar">−</button><button class="zbtn" id="zreset" aria-label="Ver todo Ecuador" style="font-size:13px">⤢</button></div>
         <div class="legend" id="legend"></div>
+        <div class="pop" id="pop" hidden aria-live="polite"></div>
       </div>
     </div>
     <div class="panel det" id="det" aria-live="polite"></div>
@@ -145,7 +181,11 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const hhmm=t=>t?t.slice(11,16):"—";
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let D=null,M=null,sel=store.get("prov")||"Pichincha",modo=store.get("modo")||"Prefectura",tabT="Prefectura",sortK="provincia",sortDir=1;
+let D=null,M=null,sel=null,modo=store.get("modo")||"Prefectura",tabT="Prefectura",sortK="provincia",sortDir=1;
+const REG={"Costa":["El Oro","Esmeraldas","Guayas","Los Ríos","Manabí","Santa Elena","Santo Domingo de los Tsáchilas"],
+  "Sierra":["Azuay","Bolívar","Cañar","Carchi","Chimborazo","Cotopaxi","Imbabura","Loja","Pichincha","Tungurahua"],
+  "Amazonía":["Morona Santiago","Napo","Orellana","Pastaza","Sucumbíos","Zamora Chinchipe"],"Galápagos":["Galápagos"]};
+const slug=p=>norm(p).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const tip=$("#tip");
 const showTip=(e,h)=>{tip.innerHTML=h;tip.hidden=false;tip.style.left=Math.min(e.clientX+12,innerWidth-270)+"px";tip.style.top=(e.clientY+12)+"px"};
 const hideTip=()=>{tip.hidden=true};
@@ -194,7 +234,7 @@ function drawProvs(){
   M.provs.forEach(s=>{const p=provForShape(s.name);const path=document.createElementNS(NS,"path");path.setAttribute("d",s.d);
     const c=p?race(modo,p):null;
     path.setAttribute("class","prov"+(!c?" none":c.lider.adn?" adn":"")+(p===sel?" sel":""));
-    if(p){path.addEventListener("click",()=>select(p,true));
+    if(p){path.addEventListener("click",()=>select(p,true,true));
       path.addEventListener("mousemove",e=>showTip(e,`<b>${esc(p)}</b><br>${c?`${esc(c.dignidad)} ${esc(c.territorio)}: ${esc(title(c.lider.candidato))} ${fmt(c.lider.pct)}`:"Sin prefecto (régimen especial)"}`));
       path.addEventListener("mouseleave",hideTip)}
     g.appendChild(path)});
@@ -210,8 +250,8 @@ function drawMarkers(){
     const dA=`<circle class="dot ${a&&a.lider.adn?"adn":""}" cx="DX1" cy="0" r="5.5"/>`,dP=`<circle class="dot ${pr?(pr.lider.adn?"adn":""):"na"}" cx="DX2" cy="0" r="5.5"/>`;
     m.innerHTML=`<g class="narrow"><rect x="-15" y="-10" width="30" height="20" rx="10"/>${dP.replace("DX2","-5")}${dA.replace("DX1","5")}</g>
       <g class="wide"><rect x="-${w/2}" y="-11" width="${w}" height="22" rx="11"/>${dP.replace("DX2",-w/2+11)}${dA.replace("DX1",-w/2+20)}<text class="lbl" x="${-w/2+30}" y="4.5">${esc(cap)}</text></g>`;
-    m.addEventListener("click",()=>select(p,true));
-    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p,true)}});
+    m.addEventListener("click",()=>select(p,true,true));
+    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p,true,true)}});
     const t=c=>c?`${esc(c.dignidad)}: <b>${esc(title(c.lider.candidato))}</b> ${fmt(c.lider.pct)}${c.lider.adn?" (ADN)":""}`:"Prefectura: no aplica";
     m.addEventListener("mousemove",e=>showTip(e,`<b>${esc(p)}</b> · ${esc(cap)}<br>${t(pr)}<br>${t(a)}`));m.addEventListener("mouseleave",hideTip);
     g.appendChild(m)});
@@ -254,18 +294,69 @@ function raceBlock(c,label,territorio){
    <div class="prog"><span>Actas escrutadas</span><b>${fmt(c.actas_pct)}</b></div><div class="ptrack"><div style="width:${c.actas_pct}%"></div></div>
    <div class="src">Corte de la fuente: ${esc(c.corte||"—")}</div>${evoChart(c.id)}</div>`;
 }
+function renderNacional(){
+  const r=D.snap.resumen,cs=D.snap.carreras;
+  const porPartido={};cs.forEach(c=>{const k=c.lider.adn?"ADN":title(c.lider.partido);porPartido[k]=porPartido[k]||{P:0,A:0};porPartido[k][c.dignidad==="Prefectura"?"P":"A"]++});
+  const partidos=Object.entries(porPartido).map(([k,v])=>({k,...v,t:v.P+v.A})).sort((a,b)=>b.t-a.t||a.k.localeCompare(b.k)).slice(0,10);
+  const mx=Math.max(...partidos.map(p=>p.t),1);
+  const adnGana=cs.filter(c=>c.lider.adn).sort((a,b)=>b.margen_pp-a.margen_pp);
+  const renidas=cs.filter(c=>c.margen_pp!=null&&c.margen_pp<3).sort((a,b)=>a.margen_pp-b.margen_pp);
+  const li=c=>`<li data-p="${esc(c.provincia)}"><span>${esc(c.dignidad)} · <b>${esc(c.territorio)}</b> — ${esc(title(c.lider.candidato))}${c.lider.adn?' <b class="tag">ADN</b>':""}</span><span>${pp(c.margen_pp)}</span></li>`;
+  $("#det").innerHTML=`<div class="nat"><h2>Ecuador · todo el país</h2><div class="sub">Elige una provincia en el mapa o con el botón Provincia para ver su detalle.</div>
+   <div class="grid2"><div class="box"><div class="lab">ADN lidera prefecturas</div><div class="big">${r.prefecturas.ganando}<small> / ${r.prefecturas.total}</small></div></div>
+   <div class="box"><div class="lab">ADN lidera alcaldías de capitales</div><div class="big">${r.alcaldias.ganando}<small> / ${r.alcaldias.total}</small></div></div></div>
+   <h3>Quién lidera más dignidades (de 47)</h3>
+   ${partidos.map(p=>`<div class="pbar" title="${p.P} prefecturas · ${p.A} alcaldías"><span class="nm">${p.k==="ADN"?'<b class="tag">ADN</b>':esc(p.k)}</span><div class="track"><div class="bar ${p.k==="ADN"?"adn":""}" style="width:${100*p.t/mx}%"></div></div><span class="val">${p.t}</span></div>`).join("")}
+   <h3>Dónde lidera ADN</h3><ul class="lst">${adnGana.map(li).join("")||'<li>Ninguna por ahora</li>'}</ul>
+   <h3>Las más reñidas (menos de 3 puntos)</h3><ul class="lst">${renidas.map(li).join("")||'<li>Ninguna por ahora</li>'}</ul></div>`;
+  $("#det").querySelectorAll("li[data-p]").forEach(l=>l.onclick=()=>select(l.dataset.p,true,true));
+}
+function renderPop(){
+  const pop=$("#pop");
+  if(!sel){pop.hidden=true;return}
+  const info=provInfo(sel),p=race("Prefectura",sel),a=race("Alcaldía",sel);
+  const line=(c,label)=>{if(!c)return `<div class="pr"><span class="k">${label}</span><span>No aplica (régimen especial)</span></div>`;const e=estado(c);
+    return `<div class="pr"><span class="k">${label} · ${esc(c.territorio)} · actas ${fmt(c.actas_pct)}</span><span class="w">${esc(title(c.lider.candidato))}${c.lider.adn?' <b class="tag">ADN</b>':""}</span><span>${fmt(c.lider.pct)}</span><span class="pill ${e.cls}" style="grid-column:1/-1;justify-self:start">${e.txt}</span></div>`};
+  pop.innerHTML=`<button class="x" type="button" aria-label="Cerrar">×</button><h4>${esc(sel)}</h4>${line(p,"Prefectura")}${line(a,"Alcaldía")}
+    <div class="acts"><button class="btn pri" type="button" data-a="det">Ver detalle completo</button><button class="btn" type="button" data-a="pais">Todo el país</button></div>`;
+  pop.hidden=false;pop.style.animation="none";void pop.offsetWidth;pop.style.animation="";
+  pop.querySelector(".x").onclick=()=>{pop.hidden=true};
+  pop.querySelector('[data-a="pais"]').onclick=()=>select(null,true);
+  pop.querySelector('[data-a="det"]').onclick=()=>$("#det").scrollIntoView({behavior:"smooth",block:"start"});
+}
 function renderDetail(){
+  if(!sel){renderNacional();return}
   const info=provInfo(sel),p=race("Prefectura",sel),a=race("Alcaldía",sel);
   $("#det").innerHTML=`<h2>${esc(sel)}</h2><div class="sub">Capital: ${esc(info.capital)}</div>${raceBlock(p,"Prefectura",sel)}${raceBlock(a,"Alcaldía",info.capital)}`;
   $("#det").querySelectorAll(".row").forEach(r=>{r.onmousemove=e=>showTip(e,esc(r.dataset.tip));r.onmouseleave=hideTip});
   $("#det").querySelectorAll("svg[data-id]").forEach(s=>{const id=s.dataset.id,pts=D.cortes.map(k=>({t:k.t,r:k.carreras[id]})).filter(x=>x.r);
     s.querySelectorAll(".hit").forEach(h=>{h.onmousemove=e=>{const q=pts[+h.dataset.i];showTip(e,`<b>Corte ${hhmm(q.t)}</b><br>Líder: ${esc(title(q.r.lider))} ${fmt(q.r.lider_pct)}<br>ADN: ${fmt(q.r.adn_pct)}<br>Actas: ${fmt(q.r.actas_pct)}`)};h.onmouseleave=hideTip})});
 }
-function renderSelect(){
-  const s=$("#selProv");
-  s.innerHTML=D.provincias.map(p=>p.provincia).sort((a,b)=>a.localeCompare(b,"es")).map(p=>`<option value="${esc(p)}"${p===sel?" selected":""}>${esc(p)} · ${esc(provInfo(p).capital)}</option>`).join("");
+function renderPicker(){
+  $("#pickLbl").textContent=sel||"Todo el país";
+  const q=norm($("#pickQ").value.trim());
+  const dots=p=>{const pr=race("Prefectura",p),a=race("Alcaldía",p);return `<span class="mini" title="Prefectura / Alcaldía (morado = lidera ADN)"><i class="${pr?(pr.lider.adn?"adn":""):"na"}"></i><i class="${a&&a.lider.adn?"adn":""}"></i></span>`};
+  let h="";
+  Object.entries(REG).forEach(([reg,ps])=>{
+    const items=ps.filter(p=>provInfo(p)&&(!q||norm(p).includes(q)||norm(provInfo(p).capital).includes(q)));
+    if(!items.length)return;
+    h+=`<div class="pgroup">${reg}</div>`+items.map(p=>`<button class="pitem${p===sel?" on":""}" type="button" data-p="${esc(p)}">${dots(p)}<span>${esc(p)}</span><span class="cap">${esc(provInfo(p).capital)}</span></button>`).join("");
+  });
+  $("#pickList").innerHTML=h||'<div class="src" style="padding:8px">No hay provincias con ese nombre.</div>';
+  $("#pickPanel").querySelector(".pitem.all").classList.toggle("on",!sel);
 }
-function select(p,fly){sel=p;store.set("prov",p);$("#selProv").value=p;drawProvs();drawMarkers();renderDetail();renderTabla();if(fly)focusProv(p)}
+function openPick(open){
+  const pnl=$("#pickPanel"),b=$("#btnPick");pnl.hidden=!open;b.setAttribute("aria-expanded",open);
+  if(open){$("#pickQ").value="";renderPicker();setTimeout(()=>$("#pickQ").focus(),0)}
+}
+function select(p,fly,showDetail){
+  sel=p||null;
+  const h=sel?"#"+slug(sel):"";if(location.hash!==h)history.replaceState(null,"",h||location.pathname+location.search);
+  drawProvs();drawMarkers();renderDetail();renderTabla();renderPicker();renderPop();
+  if(fly)sel?focusProv(sel):animateTo(full);
+  // En pantallas angostas el detalle queda debajo del mapa: se baja hasta la tarjeta para que se vea de inmediato
+  if(sel&&(showDetail||matchMedia("(max-width:1000px)").matches))($("#pop").hidden?$("#det"):$("#pop")).scrollIntoView({behavior:"smooth",block:"nearest"});
+}
 
 /* ---------- resumen, tabla, cortes ---------- */
 function renderKpis(){
@@ -301,13 +392,21 @@ function renderCortes(){
 }
 function renderAlerts(){const c=D.snap.cambios;$("#alerts").innerHTML=c&&c.length?`<div class="alert">⚠ Cambio de líder en el último corte: ${esc(c.join(" · "))}</div>`:""}
 function renderAll(){
-  if(!provInfo(sel))sel="Pichincha";
+  if(sel&&!provInfo(sel))sel=null;
   $("#sCorte").textContent=hhmm(D.snap.actualizado)+" del "+D.snap.actualizado.slice(8,10)+"/"+D.snap.actualizado.slice(5,7);
-  renderAlerts();renderKpis();renderSelect();renderLegend();drawProvs();drawMarkers();renderDetail();renderTabla();renderCortes();
+  renderAlerts();renderKpis();renderPicker();renderLegend();drawProvs();drawMarkers();renderDetail();renderTabla();renderCortes();renderPop();
 }
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));return h?(D.provincias.find(p=>slug(p.provincia)===h)||{}).provincia||null:null}
 
 /* ---------- controles ---------- */
-$("#selProv").addEventListener("change",e=>select(e.target.value,true));
+$("#btnPick").addEventListener("click",()=>openPick($("#pickPanel").hidden));
+$("#pickQ").addEventListener("input",renderPicker);
+$("#pickQ").addEventListener("keydown",e=>{if(e.key==="Enter"){const f=$("#pickList .pitem");if(f){f.click()}}});
+$("#pickPanel").addEventListener("click",e=>{const it=e.target.closest(".pitem");if(!it)return;openPick(false);select(it.dataset.p||null,true,!!it.dataset.p)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#pickPanel").hidden){openPick(false);$("#btnPick").focus()}else $("#pop").hidden=true}});
+document.addEventListener("click",e=>{if(!e.target.closest(".picker"))openPick(false)});
+$("#btnPais").addEventListener("click",()=>select(null,true));
+addEventListener("hashchange",()=>{if(D){const p=fromHash();if(p!==sel)select(p,true)}});
 document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{modo=b.dataset.m;store.set("modo",modo);renderLegend();drawProvs()}));
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{tabT=b.dataset.t;document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b));renderTabla()}));
 addEventListener("beforeunload",()=>{if(vb)store.set("vb",JSON.stringify(vb))});
@@ -319,7 +418,7 @@ async function cargar(manual){
     const ok=r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()};
     const [d,m]=await Promise.all([fetch("data.json?t="+Date.now(),{cache:"no-store"}).then(ok),M?Promise.resolve(M):fetch("mapa.json").then(ok)]);
     const nuevo=!D||d.snap.actualizado!==D.snap.actualizado;
-    D=d;if(!M){M=m;initMap()}
+    D=d;if(!M){M=m;initMap();sel=fromHash();if(sel)requestAnimationFrame(()=>focusProv(sel));else setVB({...full})}
     if(nuevo)renderAll();
     $("#sMsg").textContent=manual?(nuevo&&!first?"Hay datos nuevos":"Ya tienes el último dato"):"";
     first=false;edad();
