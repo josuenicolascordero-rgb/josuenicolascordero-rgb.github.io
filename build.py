@@ -55,6 +55,21 @@ OTRAS = [
 ]
 
 
+# Total de actas (JRV) por lugar según el CNE. Clave = id del lugar en el feed ("dignidad-provincia-cantón").
+# Sirve para calcular el avance ponderado por tamaño, como el CNE.
+ACTAS = {
+    "2-1-0": 1967, "2-2-0": 601, "2-3-0": 606, "2-4-0": 494, "2-5-0": 1193, "2-6-0": 1265, "2-7-0": 1686,
+    "2-8-0": 1431, "2-9-0": 9495, "2-10-0": 1240, "2-11-0": 1321, "2-12-0": 2120, "2-13-0": 4043, "2-14-0": 633,
+    "2-15-0": 368, "2-16-0": 353, "2-17-0": 7130, "2-18-0": 1392, "2-19-0": 389, "2-21-0": 584, "2-22-0": 511,
+    "2-23-0": 1245, "2-24-0": 878,
+    "4-1-260": 1362, "4-2-165": 276, "4-3-235": 205, "4-4-5": 243, "4-5-100": 495, "4-6-195": 626, "4-7-350": 643,
+    "4-8-560": 501, "4-9-390": 5886, "4-9-400": 432, "4-9-425": 214, "4-9-820": 564, "4-10-30": 544, "4-11-300": 600,
+    "4-12-515": 415, "4-13-440": 784, "4-13-450": 642, "4-14-590": 89, "4-15-620": 222, "4-16-680": 262,
+    "4-17-60": 6105, "4-18-135": 890, "4-19-655": 91, "4-20-800": 23, "4-21-625": 277, "4-22-645": 265,
+    "4-23-85": 1097, "4-24-410": 430,
+}
+
+
 def es_adn(p):
     p = (p or "").upper()
     return "ADN" in p or "ACCION DEMOCRATICA NACIONAL" in p or "ACCIÓN DEMOCRÁTICA NACIONAL" in p
@@ -85,7 +100,17 @@ def carrera(l, dignidad, prov, capital, otra=False, fuente="Teleamazonas (datos 
             "margen_pp": round(lider["pct"] - seg["pct"], 2) if seg else None,
             "adn": adn, "adn_posicion": cands.index(adn) + 1 if adn else None,
             "actas_pct": l.get("escrutado") or 0,
+            "actas_total": l.get("actas_total") or ACTAS.get(l.get("id", "")),
             "corte": (l.get("actualizado") or "").replace("T", " ")[:16]}
+
+
+def avance(cs):
+    """% de actas escrutadas ponderado por el número de actas de cada lugar."""
+    tot = sum(c["actas_total"] or 0 for c in cs)
+    if not tot or any(not c["actas_total"] for c in cs):
+        return round(sum(c["actas_pct"] for c in cs) / len(cs), 2) if cs else 0, None, None
+    hechas = sum(c["actas_total"] * c["actas_pct"] / 100 for c in cs)
+    return round(100 * hechas / tot, 2), round(hechas), tot
 
 
 def resumen(cs):
@@ -131,6 +156,10 @@ def main():
     alc = [c for c in carreras if c["dignidad"] == "Alcaldía"]
     res = {"todas": resumen(carreras), "prefecturas": resumen(pref), "alcaldias": resumen(alc),
            "otras": resumen(otras) if otras else None}
+    ep, eh, et = avance(pref)
+    ea, ah, at = avance(alc)
+    res["escrutinio"] = {"pais": ep, "pais_actas": eh, "pais_total": et,
+                         "alcaldias": ea, "alcaldias_actas": ah, "alcaldias_total": at}
     carreras += otras
 
     cortes_path = BASE / "cortes.json"
@@ -147,7 +176,7 @@ def main():
     ahora = datetime.now(ECU).strftime("%Y-%m-%dT%H:%M:%S")
     corte = {"t": ahora, "ganando": res["todas"]["ganando"], "perdiendo": res["todas"]["perdiendo"],
              "prefecturas": res["prefecturas"]["ganando"], "alcaldias": res["alcaldias"]["ganando"],
-             "pct_adn": res["todas"]["pct_adn"], "cambios": cambios,
+             "pct_adn": res["todas"]["pct_adn"], "cambios": cambios, "escrutado": ep,
              "actas_prom": round(sum(c["actas_pct"] for c in carreras if not c["otra"]) / (len(pref) + len(alc)), 2),
              "carreras": {c["id"]: {"actas_pct": c["actas_pct"], "lider": c["lider"]["candidato"],
                                     "lider_pct": c["lider"]["pct"], "lider_adn": c["lider"]["adn"],

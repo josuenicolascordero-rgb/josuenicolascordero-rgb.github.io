@@ -101,6 +101,10 @@ footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:95ch}
 .cbtn[aria-selected="true"]{background:var(--adn);border-color:var(--adn);color:var(--card);font-weight:600}.cbtn[aria-selected="true"] small{color:var(--card)}
 .cbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .cbtn[aria-selected="true"] .mini i{outline:1.5px solid var(--card)}.cbtn[aria-selected="true"] .mini i.adn{background:var(--card)}
+.kpi.esc .v{color:var(--acc)}
+.ptrack.big{height:8px;margin:6px 0}
+.esc-sub{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}.esc-sub b{color:var(--ink);font-variant-numeric:tabular-nums}
+.flash{animation:fl 1.2s}@keyframes fl{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 .picker{position:relative}
 .btn.pick{display:inline-flex;gap:6px;align-items:center;border-radius:8px;padding:7px 12px;font-size:14px}
 .btn.pick b{font-weight:600}
@@ -360,7 +364,7 @@ function renderDetail(){
     alcHtml=`<div class="race"><h3 style="margin:0 0 8px">Alcaldías de ${esc(sel)}</h3><div class="cities" role="tablist" aria-label="Elegir ciudad">${btns}</div></div>${block}`;
   } else alcHtml=raceBlock(a,"Alcaldía",info.capital);
   $("#det").innerHTML=`<h2>${esc(sel)}</h2><div class="sub">Capital: ${esc(info.capital)}${otras.length?" · también: "+otras.map(o=>esc(o.ciudad)).join(", "):""}</div>${otras.length?alcHtml+raceBlock(p,"Prefectura",sel):raceBlock(p,"Prefectura",sel)+alcHtml}`;
-  $("#det").querySelectorAll(".cbtn").forEach(b=>b.onclick=()=>{selCity=b.dataset.city;renderDetail();const t=$("#det .cbtn[aria-selected='true']");if(t)t.focus()});
+  $("#det").querySelectorAll(".cbtn").forEach(b=>b.onclick=()=>{selCity=b.dataset.city;renderDetail();renderEsc();const t=$("#det .cbtn[aria-selected='true']");if(t)t.focus()});
   $("#det").querySelectorAll(".row").forEach(r=>{r.onmousemove=e=>showTip(e,esc(r.dataset.tip));r.onmouseleave=hideTip});
   $("#det").querySelectorAll("svg[data-id]").forEach(s=>{const id=s.dataset.id,pts=D.cortes.map(k=>({t:k.t,r:k.carreras[id]})).filter(x=>x.r);
     s.querySelectorAll(".hit").forEach(h=>{h.onmousemove=e=>{const q=pts[+h.dataset.i];showTip(e,`<b>Corte ${hhmm(q.t)}</b><br>Líder: ${esc(title(q.r.lider))} ${fmt(q.r.lider_pct)}<br>ADN: ${fmt(q.r.adn_pct)}<br>Actas: ${fmt(q.r.actas_pct)}`)};h.onmouseleave=hideTip})});
@@ -386,7 +390,7 @@ function select(p,fly,showDetail,city){
   if((p||null)!==sel||city)selCity=city||null;
   sel=p||null;
   const h=sel?"#"+slug(sel):"";if(location.hash!==h)history.replaceState(null,"",h||location.pathname+location.search);
-  drawProvs();drawMarkers();renderDetail();renderTabla();renderPicker();renderPop();
+  drawProvs();drawMarkers();renderDetail();renderTabla();renderPicker();renderPop();renderEsc();
   if(fly)sel?focusProv(sel):animateTo(full);
   // En pantallas angostas el detalle queda debajo del mapa: se baja hasta la tarjeta para que se vea de inmediato
   if(sel&&(showDetail||matchMedia("(max-width:1000px)").matches))($("#pop").hidden?$("#det"):$("#pop")).scrollIntoView({behavior:"smooth",block:"nearest"});
@@ -403,7 +407,31 @@ function renderKpis(){
    <div class="kpi win"><div class="l">ADN lidera alcaldías (capitales)</div><div class="v">${r.alcaldias.ganando}<small> / ${r.alcaldias.total}</small></div><div class="s">promedio ADN ${fmt(r.alcaldias.pct_adn)}</div></div>
    <div class="kpi lose"><div class="l">ADN va detrás</div><div class="v">${r.todas.perdiendo}<small> / ${r.todas.total}</small></div><div class="s">compite pero no lidera</div></div>
    <div class="kpi"><div class="l">Sin candidato ADN</div><div class="v">${r.todas.sin_candidato}</div><div class="s">dignidades sin postulante de ADN</div></div>
-   <div class="kpi"><div class="l">Dignidades que lidera ADN, por corte</div>${spark}</div>`;
+   <div class="kpi esc" id="kEsc" aria-live="polite"></div>`;
+  renderEsc();
+}
+const nfmt=n=>n==null?"—":Math.round(n).toLocaleString("es-EC");
+function escLine(c,label){
+  if(!c)return "";
+  const h=c.actas_total?` · ${nfmt(c.actas_total*c.actas_pct/100)} de ${nfmt(c.actas_total)} actas`:"";
+  return `<div class="esc-row"><span>${label}</span><b>${fmt(c.actas_pct)}</b></div><div class="ptrack"><div style="width:${c.actas_pct}%"></div></div><div class="s">${h.slice(3)}</div>`;
+}
+function renderEsc(){
+  const box=$("#kEsc");if(!box)return;const e=D.snap.resumen.escrutinio||{};let h;
+  if(!sel){
+    h=`<div class="l">Actas escrutadas · Ecuador</div><div class="v">${fmt(e.pais)}</div>
+      <div class="ptrack big"><div style="width:${e.pais||0}%"></div></div>
+      <div class="s">${e.pais_total?`${nfmt(e.pais_actas)} de ${nfmt(e.pais_total)} actas de prefecturas, ponderado como el CNE`:"promedio de las 23 prefecturas"} · alcaldías de capitales: ${fmt(e.alcaldias)}</div>`;
+  }else{
+    const p=race("Prefectura",sel),info=provInfo(sel);
+    const city=selCity||info.capital,a=city===info.capital?race("Alcaldía",sel):(otrasDe(sel).find(o=>o.ciudad===city)||{}).c;
+    const main=p||a;
+    h=`<div class="l">Actas escrutadas · ${esc(sel)}</div><div class="v">${fmt(main?main.actas_pct:null)}</div>
+      <div class="ptrack big"><div style="width:${main?main.actas_pct:0}%"></div></div>
+      <div class="s">${p?"Prefectura":"Alcaldía de "+esc(city)}${main&&main.actas_total?` · ${nfmt(main.actas_total*main.actas_pct/100)} de ${nfmt(main.actas_total)} actas`:""}</div>
+      ${p?`<div class="esc-sub"><span>Alcaldía de ${esc(city)}</span><b>${a?fmt(a.actas_pct):"sin datos"}</b></div>`:""}`;
+  }
+  if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h;box.classList.remove("flash");void box.offsetWidth;box.classList.add("flash")}
 }
 function renderTabla(){
   const rows=D.snap.carreras.filter(c=>tabT==="Otras"?c.otra:(c.dignidad===tabT&&!c.otra)).map(c=>({c,diff:c.adn?(c.lider.adn?c.margen_pp:c.adn.pct-c.lider.pct):null}));
