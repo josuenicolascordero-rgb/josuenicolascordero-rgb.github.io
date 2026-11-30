@@ -70,6 +70,39 @@ ACTAS = {
 }
 
 
+# Colores que se fijan a mano (tienen prioridad sobre el feed). Clave: texto que aparece en el nombre del partido.
+COLOR_FIJO = {"PACHAKUTIK": "#2e9b47"}
+COLOR_DEFAULT = "#8a8f99"
+COLORES = {}  # partido -> color, se llena con el feed
+
+
+def colores_partidos(d):
+    """Un solo color por partido: el que más usa en el feed, salvo los fijados a mano."""
+    from collections import Counter
+    cnt = {}
+    for g in d["dignidades"]:
+        for l in g["lugares"]:
+            for c in l["candidatos"]:
+                if c.get("color"):
+                    cnt.setdefault(c["partido"].strip().upper(), Counter())[c["color"].lower()] += 1
+    out = {k: v.most_common(1)[0][0] for k, v in cnt.items()}
+    for k in list(out) + [k for k in cnt]:
+        for frag, col in COLOR_FIJO.items():
+            if frag in k:
+                out[k] = col
+    return out
+
+
+def color_de(partido):
+    k = (partido or "").strip().upper()
+    if k in COLORES:
+        return COLORES[k]
+    for frag, col in COLOR_FIJO.items():
+        if frag in k:
+            return col
+    return COLOR_DEFAULT
+
+
 def es_adn(p):
     p = (p or "").upper()
     return "ADN" in p or "ACCION DEMOCRATICA NACIONAL" in p or "ACCIÓN DEMOCRÁTICA NACIONAL" in p
@@ -88,7 +121,8 @@ def feed():
 
 def carrera(l, dignidad, prov, capital, otra=False, fuente="Teleamazonas (datos CNE)"):
     cands = sorted([{"candidato": c["nombre"].upper(), "partido": c["partido"].strip(),
-                     "pct": c["porcentaje"], "adn": es_adn(c["partido"])} for c in l["candidatos"]],
+                     "pct": c["porcentaje"], "adn": es_adn(c["partido"]), "color": color_de(c["partido"])}
+                    for c in l["candidatos"]],
                    key=lambda c: -c["pct"])
     lider = cands[0]
     seg = cands[1] if len(cands) > 1 else None
@@ -123,6 +157,7 @@ def resumen(cs):
 
 def main():
     d = feed()
+    COLORES.update(colores_partidos(d))
     idx = {}
     for g in d["dignidades"]:
         dig = "Prefectura" if g["id"] == "prefectos" else "Alcaldía"
