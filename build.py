@@ -47,6 +47,14 @@ PROVINCIAS = [
 ]
 
 
+# Otras alcaldías (no capitales): provincia, ciudad, código de cantón, [lat, lon]
+OTRAS = [
+    ("Guayas", "Daule", 400, [-1.8607, -79.9779]),
+    ("Guayas", "Samborondón", 425, [-1.9611, -79.7247]),
+    ("Santa Elena", "Salinas", 405, [-2.2145, -80.9583]),
+]
+
+
 def es_adn(p):
     p = (p or "").upper()
     return "ADN" in p or "ACCION DEMOCRATICA NACIONAL" in p or "ACCIÓN DEMOCRÁTICA NACIONAL" in p
@@ -63,14 +71,15 @@ def feed():
             time.sleep(5)
 
 
-def carrera(l, dignidad, prov, capital):
+def carrera(l, dignidad, prov, capital, otra=False, fuente="Teleamazonas (datos CNE)"):
     cands = sorted([{"candidato": c["nombre"].upper(), "partido": c["partido"].strip(),
                      "pct": c["porcentaje"], "adn": es_adn(c["partido"])} for c in l["candidatos"]],
                    key=lambda c: -c["pct"])
     lider = cands[0]
     seg = cands[1] if len(cands) > 1 else None
     adn = next((c for c in cands if c["adn"]), None)
-    return {"id": f"{dignidad}-{prov}", "dignidad": dignidad, "provincia": prov,
+    return {"id": f"{dignidad}-{prov}" + (f"-{capital}" if otra else ""), "dignidad": dignidad, "provincia": prov,
+            "otra": otra, "fuente": fuente,
             "territorio": capital if dignidad == "Alcaldía" else prov,
             "candidatos": cands, "lider": lider,
             "margen_pp": round(lider["pct"] - seg["pct"], 2) if seg else None,
@@ -106,9 +115,23 @@ def main():
     if not carreras:
         raise SystemExit("Feed sin datos")
 
+    # Otras alcaldías: del feed si está; si no, del archivo extra.json que sube la Mac desde el CNE
+    extra_path = BASE / "extra.json"
+    extra = json.loads(extra_path.read_text()) if extra_path.exists() else {}
+    otras = []
+    for prov, ciudad, cc, _ in OTRAS:
+        cp = next(x[1] for x in PROVINCIAS if x[0] == prov)
+        l = idx.get(("Alcaldía", cp, cc))
+        if l and l.get("candidatos"):
+            otras.append(carrera(l, "Alcaldía", prov, ciudad, otra=True))
+        elif extra.get(str(cc), {}).get("candidatos"):
+            otras.append(carrera(extra[str(cc)], "Alcaldía", prov, ciudad, otra=True, fuente="CNE (consulta directa)"))
+
     pref = [c for c in carreras if c["dignidad"] == "Prefectura"]
     alc = [c for c in carreras if c["dignidad"] == "Alcaldía"]
-    res = {"todas": resumen(carreras), "prefecturas": resumen(pref), "alcaldias": resumen(alc)}
+    res = {"todas": resumen(carreras), "prefecturas": resumen(pref), "alcaldias": resumen(alc),
+           "otras": resumen(otras) if otras else None}
+    carreras += otras
 
     cortes_path = BASE / "cortes.json"
     cortes = json.loads(cortes_path.read_text()) if cortes_path.exists() else []
@@ -125,7 +148,7 @@ def main():
     corte = {"t": ahora, "ganando": res["todas"]["ganando"], "perdiendo": res["todas"]["perdiendo"],
              "prefecturas": res["prefecturas"]["ganando"], "alcaldias": res["alcaldias"]["ganando"],
              "pct_adn": res["todas"]["pct_adn"], "cambios": cambios,
-             "actas_prom": round(sum(c["actas_pct"] for c in carreras) / len(carreras), 2),
+             "actas_prom": round(sum(c["actas_pct"] for c in carreras if not c["otra"]) / (len(pref) + len(alc)), 2),
              "carreras": {c["id"]: {"actas_pct": c["actas_pct"], "lider": c["lider"]["candidato"],
                                     "lider_pct": c["lider"]["pct"], "lider_adn": c["lider"]["adn"],
                                     "adn_pct": (c["adn"] or {}).get("pct")} for c in carreras}}
@@ -134,7 +157,8 @@ def main():
         cortes = cortes[-MAX_CORTES:]
         cortes_path.write_text(json.dumps(cortes, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    provs = [{"provincia": p, "capital": cap, "coords": ll} for p, _, cap, _, ll in PROVINCIAS]
+    provs = [{"provincia": p, "capital": cap, "coords": ll,
+              "otras": [{"ciudad": c, "coords": cl} for pp, c, _, cl in OTRAS if pp == p]} for p, _, cap, _, ll in PROVINCIAS]
     snap = {"actualizado": ahora, "feed_generado": d.get("generado"), "carreras": carreras,
             "resumen": res, "cambios": cambios}
     (BASE / "data.json").write_text(json.dumps({"snap": snap, "cortes": cortes, "provincias": provs},

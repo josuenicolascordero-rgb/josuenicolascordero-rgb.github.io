@@ -129,7 +129,7 @@ footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:95ch}
 <div class="wrap">
   <div class="top">
     <div><h1>Elecciones Seccionales 2027 · Prefectos y Alcaldes</h1>
-    <div class="muted">23 prefecturas y las alcaldías de las 24 capitales de provincia. Elige una provincia en el mapa o en la lista.</div></div>
+    <div class="muted">23 prefecturas, las alcaldías de las 24 capitales de provincia y Daule, Samborondón y Salinas. Elige una provincia en el mapa o en la lista.</div></div>
     <div class="status"><span>Datos del: <b id="sCorte">—</b> (<span id="sAge">—</span>)</span>
       <span id="sMsg" aria-live="polite"></span>
       <button class="btn pri" id="btnAct" type="button">Actualizar</button><button class="btn" id="btnShare" type="button">Compartir</button></div>
@@ -162,7 +162,7 @@ footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:95ch}
   </div>
   <div class="two">
     <section class="panel"><h2>Todas las dignidades</h2>
-      <div class="tabs" role="tablist"><button class="tab" role="tab" data-t="Prefectura" aria-selected="true">Prefecturas (23)</button><button class="tab" role="tab" data-t="Alcaldía" aria-selected="false">Alcaldías de capitales (24)</button></div>
+      <div class="tabs" role="tablist"><button class="tab" role="tab" data-t="Prefectura" aria-selected="true">Prefecturas (23)</button><button class="tab" role="tab" data-t="Alcaldía" aria-selected="false">Alcaldías de capitales (24)</button><button class="tab" role="tab" data-t="Otras" aria-selected="false">Otras ciudades</button></div>
       <div class="tw" id="tabla"></div></section>
     <section class="panel"><h2>Historial de cortes</h2><div class="tw" id="cortes"></div></section>
   </div>
@@ -189,7 +189,8 @@ const slug=p=>norm(p).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const tip=$("#tip");
 const showTip=(e,h)=>{tip.innerHTML=h;tip.hidden=false;tip.style.left=Math.min(e.clientX+12,innerWidth-270)+"px";tip.style.top=(e.clientY+12)+"px"};
 const hideTip=()=>{tip.hidden=true};
-const race=(dig,prov)=>D.snap.carreras.find(c=>c.dignidad===dig&&c.provincia===prov);
+const race=(dig,prov)=>D.snap.carreras.find(c=>c.dignidad===dig&&c.provincia===prov&&!c.otra);
+const otrasDe=prov=>(provInfo(prov).otras||[]).map(o=>({ciudad:o.ciudad,coords:o.coords,c:D.snap.carreras.find(c=>c.otra&&c.provincia===prov&&c.territorio===o.ciudad)}));
 const provInfo=p=>D.provincias.find(x=>x.provincia===p);
 function estado(c){
   if(!c)return{cls:"none",txt:"sin datos"};
@@ -255,6 +256,18 @@ function drawMarkers(){
     const t=c=>c?`${esc(c.dignidad)}: <b>${esc(title(c.lider.candidato))}</b> ${fmt(c.lider.pct)}${c.lider.adn?" (ADN)":""}`:"Prefectura: no aplica";
     m.addEventListener("mousemove",e=>showTip(e,`<b>${esc(p)}</b> · ${esc(cap)}<br>${t(pr)}<br>${t(a)}`));m.addEventListener("mouseleave",hideTip);
     g.appendChild(m)});
+  // otras ciudades (no capitales): un solo punto = su alcaldía
+  D.provincias.forEach(({provincia:p,otras})=>(otras||[]).forEach(o=>{
+    const [x,y]=proj(o.coords),c=D.snap.carreras.find(r=>r.otra&&r.provincia===p&&r.territorio===o.ciudad),w=30+o.ciudad.length*7;
+    const m=document.createElementNS(NS,"g");m.setAttribute("class","mkr otra"+(p===sel?" sel":""));m.dataset.x=x;m.dataset.y=y;
+    m.setAttribute("tabindex","0");m.setAttribute("role","button");m.setAttribute("aria-label",`${o.ciudad}, ${p}`);
+    const dot=`<circle class="dot ${c?(c.lider.adn?"adn":""):"na"}" cx="DX" cy="0" r="4.5"/>`;
+    m.innerHTML=`<g class="narrow"><rect x="-9" y="-9" width="18" height="18" rx="9"/>${dot.replace("DX","0")}</g>
+      <g class="wide"><rect x="-${w/2}" y="-10" width="${w}" height="20" rx="10"/>${dot.replace("DX",-w/2+10)}<text class="lbl" x="${-w/2+19}" y="4" style="font-size:11px">${esc(o.ciudad)}</text></g>`;
+    m.addEventListener("click",()=>select(p,true,true));
+    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p,true,true)}});
+    m.addEventListener("mousemove",e=>showTip(e,`<b>${esc(o.ciudad)}</b> (${esc(p)})<br>${c?`Alcaldía: <b>${esc(title(c.lider.candidato))}</b> ${fmt(c.lider.pct)}${c.lider.adn?" (ADN)":""}`:"Alcaldía: esperando datos del CNE"}`));m.addEventListener("mouseleave",hideTip);
+    g.insertBefore(m,g.firstChild)}));
   scaleMarkers();
 }
 function renderLegend(){
@@ -296,7 +309,7 @@ function raceBlock(c,label,territorio){
 }
 function renderNacional(){
   const r=D.snap.resumen,cs=D.snap.carreras;
-  const porPartido={};cs.forEach(c=>{const k=c.lider.adn?"ADN":title(c.lider.partido);porPartido[k]=porPartido[k]||{P:0,A:0};porPartido[k][c.dignidad==="Prefectura"?"P":"A"]++});
+  const porPartido={};cs.filter(c=>!c.otra).forEach(c=>{const k=c.lider.adn?"ADN":title(c.lider.partido);porPartido[k]=porPartido[k]||{P:0,A:0};porPartido[k][c.dignidad==="Prefectura"?"P":"A"]++});
   const partidos=Object.entries(porPartido).map(([k,v])=>({k,...v,t:v.P+v.A})).sort((a,b)=>b.t-a.t||a.k.localeCompare(b.k)).slice(0,10);
   const mx=Math.max(...partidos.map(p=>p.t),1);
   const adnGana=cs.filter(c=>c.lider.adn).sort((a,b)=>b.margen_pp-a.margen_pp);
@@ -317,7 +330,8 @@ function renderPop(){
   const info=provInfo(sel),p=race("Prefectura",sel),a=race("Alcaldía",sel);
   const line=(c,label)=>{if(!c)return `<div class="pr"><span class="k">${label}</span><span>No aplica (régimen especial)</span></div>`;const e=estado(c);
     return `<div class="pr"><span class="k">${label} · ${esc(c.territorio)} · actas ${fmt(c.actas_pct)}</span><span class="w">${esc(title(c.lider.candidato))}${c.lider.adn?' <b class="tag">ADN</b>':""}</span><span>${fmt(c.lider.pct)}</span><span class="pill ${e.cls}" style="grid-column:1/-1;justify-self:start">${e.txt}</span></div>`};
-  pop.innerHTML=`<button class="x" type="button" aria-label="Cerrar">×</button><h4>${esc(sel)}</h4>${line(p,"Prefectura")}${line(a,"Alcaldía")}
+  const ot=otrasDe(sel).map(o=>o.c?line(o.c,"Alcaldía"):`<div class="pr"><span class="k">Alcaldía · ${esc(o.ciudad)}</span><span>Esperando datos del CNE</span></div>`).join("");
+  pop.innerHTML=`<button class="x" type="button" aria-label="Cerrar">×</button><h4>${esc(sel)}</h4>${line(p,"Prefectura")}${line(a,"Alcaldía")}${ot}
     <div class="acts"><button class="btn pri" type="button" data-a="det">Ver detalle completo</button><button class="btn" type="button" data-a="pais">Todo el país</button></div>`;
   pop.hidden=false;pop.style.animation="none";void pop.offsetWidth;pop.style.animation="";
   pop.querySelector(".x").onclick=()=>{pop.hidden=true};
@@ -327,7 +341,8 @@ function renderPop(){
 function renderDetail(){
   if(!sel){renderNacional();return}
   const info=provInfo(sel),p=race("Prefectura",sel),a=race("Alcaldía",sel);
-  $("#det").innerHTML=`<h2>${esc(sel)}</h2><div class="sub">Capital: ${esc(info.capital)}</div>${raceBlock(p,"Prefectura",sel)}${raceBlock(a,"Alcaldía",info.capital)}`;
+  const ot=otrasDe(sel).map(o=>o.c?raceBlock(o.c,"Alcaldía",o.ciudad):`<div class="race"><header><h3>Alcaldía · ${esc(o.ciudad)}</h3><span class="pill none">esperando datos</span></header><div class="note">Esta alcaldía no viene en el feed de resultados; se consulta directo al CNE y aparecerá en cuanto su servidor responda.</div></div>`).join("");
+  $("#det").innerHTML=`<h2>${esc(sel)}</h2><div class="sub">Capital: ${esc(info.capital)}${ot?" · también: "+otrasDe(sel).map(o=>esc(o.ciudad)).join(", "):""}</div>${raceBlock(p,"Prefectura",sel)}${raceBlock(a,"Alcaldía",info.capital)}${ot}`;
   $("#det").querySelectorAll(".row").forEach(r=>{r.onmousemove=e=>showTip(e,esc(r.dataset.tip));r.onmouseleave=hideTip});
   $("#det").querySelectorAll("svg[data-id]").forEach(s=>{const id=s.dataset.id,pts=D.cortes.map(k=>({t:k.t,r:k.carreras[id]})).filter(x=>x.r);
     s.querySelectorAll(".hit").forEach(h=>{h.onmousemove=e=>{const q=pts[+h.dataset.i];showTip(e,`<b>Corte ${hhmm(q.t)}</b><br>Líder: ${esc(title(q.r.lider))} ${fmt(q.r.lider_pct)}<br>ADN: ${fmt(q.r.adn_pct)}<br>Actas: ${fmt(q.r.actas_pct)}`)};h.onmouseleave=hideTip})});
@@ -338,9 +353,9 @@ function renderPicker(){
   const dots=p=>{const pr=race("Prefectura",p),a=race("Alcaldía",p);return `<span class="mini" title="Prefectura / Alcaldía (morado = lidera ADN)"><i class="${pr?(pr.lider.adn?"adn":""):"na"}"></i><i class="${a&&a.lider.adn?"adn":""}"></i></span>`};
   let h="";
   Object.entries(REG).forEach(([reg,ps])=>{
-    const items=ps.filter(p=>provInfo(p)&&(!q||norm(p).includes(q)||norm(provInfo(p).capital).includes(q)));
+    const items=ps.filter(p=>provInfo(p)&&(!q||norm(p).includes(q)||norm(provInfo(p).capital).includes(q)||(provInfo(p).otras||[]).some(o=>norm(o.ciudad).includes(q))));
     if(!items.length)return;
-    h+=`<div class="pgroup">${reg}</div>`+items.map(p=>`<button class="pitem${p===sel?" on":""}" type="button" data-p="${esc(p)}">${dots(p)}<span>${esc(p)}</span><span class="cap">${esc(provInfo(p).capital)}</span></button>`).join("");
+    h+=`<div class="pgroup">${reg}</div>`+items.map(p=>`<button class="pitem${p===sel?" on":""}" type="button" data-p="${esc(p)}">${dots(p)}<span>${esc(p)}</span><span class="cap">${esc([provInfo(p).capital,...(provInfo(p).otras||[]).map(o=>o.ciudad)].join(", "))}</span></button>`).join("");
   });
   $("#pickList").innerHTML=h||'<div class="src" style="padding:8px">No hay provincias con ese nombre.</div>';
   $("#pickPanel").querySelector(".pitem.all").classList.toggle("on",!sel);
@@ -372,12 +387,12 @@ function renderKpis(){
    <div class="kpi"><div class="l">Dignidades que lidera ADN, por corte</div>${spark}</div>`;
 }
 function renderTabla(){
-  const rows=D.snap.carreras.filter(c=>c.dignidad===tabT).map(c=>({c,diff:c.adn?(c.lider.adn?c.margen_pp:c.adn.pct-c.lider.pct):null}));
+  const rows=D.snap.carreras.filter(c=>tabT==="Otras"?c.otra:(c.dignidad===tabT&&!c.otra)).map(c=>({c,diff:c.adn?(c.lider.adn?c.margen_pp:c.adn.pct-c.lider.pct):null}));
   const key={provincia:o=>o.c.provincia,lider:o=>o.c.lider.pct,diff:o=>o.diff??-999,actas:o=>o.c.actas_pct};
   rows.sort((a,b)=>{const x=key[sortK](a),y=key[sortK](b);return (typeof x==="string"?x.localeCompare(y,"es"):x-y)*sortDir});
   const th=(k,t,r)=>`<th class="sort${r?" r":""}" data-k="${k}" aria-sort="${sortK===k?(sortDir>0?"ascending":"descending"):"none"}">${t}${sortK===k?(sortDir>0?" ▲":" ▼"):""}</th>`;
-  $("#tabla").innerHTML=`<table><thead><tr>${th("provincia","Provincia")}${tabT==="Alcaldía"?"<th>Capital</th>":""}<th>Lidera</th>${th("lider","%",1)}${th("diff","ADN vs rival",1)}${th("actas","Actas",1)}</tr></thead><tbody>${
-    rows.map(({c,diff})=>`<tr class="click${c.provincia===sel?" on":""}" data-p="${esc(c.provincia)}"><td><b>${esc(c.provincia)}</b></td>${tabT==="Alcaldía"?`<td>${esc(c.territorio)}</td>`:""}
+  $("#tabla").innerHTML=`<table><thead><tr>${th("provincia","Provincia")}${tabT==="Alcaldía"?"<th>Capital</th>":tabT==="Otras"?"<th>Ciudad</th>":""}<th>Lidera</th>${th("lider","%",1)}${th("diff","ADN vs rival",1)}${th("actas","Actas",1)}</tr></thead><tbody>${
+    rows.map(({c,diff})=>`<tr class="click${c.provincia===sel?" on":""}" data-p="${esc(c.provincia)}"><td><b>${esc(c.provincia)}</b></td>${tabT!=="Prefectura"?`<td>${esc(c.territorio)}</td>`:""}
       <td>${esc(title(c.lider.candidato))}${c.lider.adn?' <b class="tag">ADN</b>':""}</td><td class="r">${fmt(c.lider.pct)}</td>
       <td class="r ${diff==null?"":diff>0?"c-win":"c-lose"}">${c.adn?pp(diff):"sin ADN"}</td><td class="r">${fmt(c.actas_pct)}</td></tr>`).join("")}</tbody></table>`;
   $("#tabla").querySelectorAll("tr.click").forEach(r=>r.onclick=()=>{select(r.dataset.p,true);$("#map").scrollIntoView({behavior:"smooth",block:"center"})});
