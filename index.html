@@ -94,7 +94,7 @@ footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:90ch}
   <div class="top">
     <div><h1>Elecciones Seccionales 2027 · Alcaldes y Prefectos</h1>
     <div class="muted">Quito, Guayaquil, Cuenca, Esmeraldas, Ambato y Loja. Toca una ciudad o su provincia en el mapa.</div></div>
-    <div class="status"><span>Datos del: <b id="sCorte">—</b> (<span id="sAge">—</span>)</span><span>Cortes guardados: <b id="sN">—</b></span><span id="sMsg" aria-live="polite"></span><button class="chip act" id="btnAct" type="button">Actualizar</button></div>
+    <div class="status"><span>Datos del: <b id="sCorte">—</b> (<span id="sAge">—</span>)</span><span>Cortes guardados: <b id="sN">—</b></span><span id="sMsg" aria-live="polite"></span><button class="chip act" id="btnAct" type="button">Actualizar</button><button class="chip" id="btnShare" type="button">Compartir</button></div>
   </div>
   <div id="alerts"></div>
   <div class="kpis" id="kpis"></div>
@@ -301,6 +301,10 @@ async function cargar(manual){
 }
 $("#btnAct").addEventListener("click",()=>cargar(true));
 cargar(false);setInterval(()=>cargar(false),60000);setInterval(edad,20000);
+$("#btnShare").addEventListener("click",async()=>{const url=location.origin+location.pathname,b=$("#btnShare");
+  try{if(navigator.share){await navigator.share({title:document.title,text:"Resultados en vivo: alcaldías y prefecturas de Quito, Guayaquil, Cuenca, Esmeraldas, Ambato y Loja",url});return}
+    await navigator.clipboard.writeText(url);b.textContent="Link copiado";setTimeout(()=>b.textContent="Compartir",2500)}
+  catch(e){if(e&&e.name==="AbortError")return;$("#sMsg").textContent="Copia este link: "+url}});
 })();
 </script>
 
