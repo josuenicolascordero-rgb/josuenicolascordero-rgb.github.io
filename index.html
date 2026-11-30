@@ -95,6 +95,12 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--track)}tbody
 .c-win{color:var(--win);font-weight:600}.c-lose{color:var(--lose);font-weight:600}
 .spark{width:100%;height:46px;display:block}.spark .ln{fill:none;stroke:var(--adn);stroke-width:2}.spark .ar{fill:color-mix(in srgb,var(--adn) 16%,transparent)}
 footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:95ch}
+.cities{display:flex;gap:6px;flex-wrap:wrap}
+.cbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.cbtn small{color:var(--ink2);font-size:11px}.cbtn:hover{border-color:var(--ink2)}
+.cbtn[aria-selected="true"]{background:var(--adn);border-color:var(--adn);color:var(--card);font-weight:600}.cbtn[aria-selected="true"] small{color:var(--card)}
+.cbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cbtn[aria-selected="true"] .mini i{outline:1.5px solid var(--card)}.cbtn[aria-selected="true"] .mini i.adn{background:var(--card)}
 .picker{position:relative}
 .btn.pick{display:inline-flex;gap:6px;align-items:center;border-radius:8px;padding:7px 12px;font-size:14px}
 .btn.pick b{font-weight:600}
@@ -181,7 +187,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const hhmm=t=>t?t.slice(11,16):"—";
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let D=null,M=null,sel=null,modo=store.get("modo")||"Prefectura",tabT="Prefectura",sortK="provincia",sortDir=1;
+let D=null,M=null,sel=null,selCity=null,modo=store.get("modo")||"Prefectura",tabT="Prefectura",sortK="provincia",sortDir=1;
 const REG={"Costa":["El Oro","Esmeraldas","Guayas","Los Ríos","Manabí","Santa Elena","Santo Domingo de los Tsáchilas"],
   "Sierra":["Azuay","Bolívar","Cañar","Carchi","Chimborazo","Cotopaxi","Imbabura","Loja","Pichincha","Tungurahua"],
   "Amazonía":["Morona Santiago","Napo","Orellana","Pastaza","Sucumbíos","Zamora Chinchipe"],"Galápagos":["Galápagos"]};
@@ -251,8 +257,8 @@ function drawMarkers(){
     const dA=`<circle class="dot ${a&&a.lider.adn?"adn":""}" cx="DX1" cy="0" r="5.5"/>`,dP=`<circle class="dot ${pr?(pr.lider.adn?"adn":""):"na"}" cx="DX2" cy="0" r="5.5"/>`;
     m.innerHTML=`<g class="narrow"><rect x="-15" y="-10" width="30" height="20" rx="10"/>${dP.replace("DX2","-5")}${dA.replace("DX1","5")}</g>
       <g class="wide"><rect x="-${w/2}" y="-11" width="${w}" height="22" rx="11"/>${dP.replace("DX2",-w/2+11)}${dA.replace("DX1",-w/2+20)}<text class="lbl" x="${-w/2+30}" y="4.5">${esc(cap)}</text></g>`;
-    m.addEventListener("click",()=>select(p,true,true));
-    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p,true,true)}});
+    m.addEventListener("click",()=>select(p,true,true,cap));
+    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p,true,true,cap)}});
     const t=c=>c?`${esc(c.dignidad)}: <b>${esc(title(c.lider.candidato))}</b> ${fmt(c.lider.pct)}${c.lider.adn?" (ADN)":""}`:"Prefectura: no aplica";
     m.addEventListener("mousemove",e=>showTip(e,`<b>${esc(p)}</b> · ${esc(cap)}<br>${t(pr)}<br>${t(a)}`));m.addEventListener("mouseleave",hideTip);
     g.appendChild(m)});
@@ -264,8 +270,8 @@ function drawMarkers(){
     const dot=`<circle class="dot ${c?(c.lider.adn?"adn":""):"na"}" cx="DX" cy="0" r="4.5"/>`;
     m.innerHTML=`<g class="narrow"><rect x="-9" y="-9" width="18" height="18" rx="9"/>${dot.replace("DX","0")}</g>
       <g class="wide"><rect x="-${w/2}" y="-10" width="${w}" height="20" rx="10"/>${dot.replace("DX",-w/2+10)}<text class="lbl" x="${-w/2+19}" y="4" style="font-size:11px">${esc(o.ciudad)}</text></g>`;
-    m.addEventListener("click",()=>select(p,true,true));
-    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p,true,true)}});
+    m.addEventListener("click",()=>select(p,true,true,o.ciudad));
+    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(p,true,true,o.ciudad)}});
     m.addEventListener("mousemove",e=>showTip(e,`<b>${esc(o.ciudad)}</b> (${esc(p)})<br>${c?`Alcaldía: <b>${esc(title(c.lider.candidato))}</b> ${fmt(c.lider.pct)}${c.lider.adn?" (ADN)":""}`:"Alcaldía: esperando datos del CNE"}`));m.addEventListener("mouseleave",hideTip);
     g.insertBefore(m,g.firstChild)}));
   scaleMarkers();
@@ -341,8 +347,20 @@ function renderPop(){
 function renderDetail(){
   if(!sel){renderNacional();return}
   const info=provInfo(sel),p=race("Prefectura",sel),a=race("Alcaldía",sel);
-  const ot=otrasDe(sel).map(o=>o.c?raceBlock(o.c,"Alcaldía",o.ciudad):`<div class="race"><header><h3>Alcaldía · ${esc(o.ciudad)}</h3><span class="pill none">esperando datos</span></header><div class="note">Esta alcaldía no viene en el feed de resultados; se consulta directo al CNE y aparecerá en cuanto su servidor responda.</div></div>`).join("");
-  $("#det").innerHTML=`<h2>${esc(sel)}</h2><div class="sub">Capital: ${esc(info.capital)}${ot?" · también: "+otrasDe(sel).map(o=>esc(o.ciudad)).join(", "):""}</div>${raceBlock(p,"Prefectura",sel)}${raceBlock(a,"Alcaldía",info.capital)}${ot}`;
+  const otras=otrasDe(sel);
+  let alcHtml;
+  if(otras.length){
+    // Provincia con varias ciudades: un botón por ciudad y se muestra la alcaldía elegida
+    const ciudades=[{ciudad:info.capital,c:a,capital:true},...otras];
+    if(!ciudades.some(x=>x.ciudad===selCity))selCity=info.capital;
+    const cur=ciudades.find(x=>x.ciudad===selCity);
+    const btns=ciudades.map(x=>{const lead=x.c?x.c.lider.adn:null;
+      return `<button class="cbtn" type="button" role="tab" aria-selected="${x.ciudad===selCity}" data-city="${esc(x.ciudad)}"><span class="mini"><i class="${x.c?(lead?"adn":""):"na"}"></i></span>${esc(x.ciudad)}${x.capital?' <small>capital</small>':""}</button>`}).join("");
+    const block=cur.c?raceBlock(cur.c,"Alcaldía",cur.ciudad):`<div class="race"><header><h3>Alcaldía · ${esc(cur.ciudad)}</h3><span class="pill none">esperando datos</span></header><div class="note">Esta alcaldía no viene en el feed de resultados; se consulta directo al CNE y aparecerá en cuanto su servidor responda.</div></div>`;
+    alcHtml=`<div class="race"><h3 style="margin:0 0 8px">Alcaldías de ${esc(sel)}</h3><div class="cities" role="tablist" aria-label="Elegir ciudad">${btns}</div></div>${block}`;
+  } else alcHtml=raceBlock(a,"Alcaldía",info.capital);
+  $("#det").innerHTML=`<h2>${esc(sel)}</h2><div class="sub">Capital: ${esc(info.capital)}${otras.length?" · también: "+otras.map(o=>esc(o.ciudad)).join(", "):""}</div>${otras.length?alcHtml+raceBlock(p,"Prefectura",sel):raceBlock(p,"Prefectura",sel)+alcHtml}`;
+  $("#det").querySelectorAll(".cbtn").forEach(b=>b.onclick=()=>{selCity=b.dataset.city;renderDetail();const t=$("#det .cbtn[aria-selected='true']");if(t)t.focus()});
   $("#det").querySelectorAll(".row").forEach(r=>{r.onmousemove=e=>showTip(e,esc(r.dataset.tip));r.onmouseleave=hideTip});
   $("#det").querySelectorAll("svg[data-id]").forEach(s=>{const id=s.dataset.id,pts=D.cortes.map(k=>({t:k.t,r:k.carreras[id]})).filter(x=>x.r);
     s.querySelectorAll(".hit").forEach(h=>{h.onmousemove=e=>{const q=pts[+h.dataset.i];showTip(e,`<b>Corte ${hhmm(q.t)}</b><br>Líder: ${esc(title(q.r.lider))} ${fmt(q.r.lider_pct)}<br>ADN: ${fmt(q.r.adn_pct)}<br>Actas: ${fmt(q.r.actas_pct)}`)};h.onmouseleave=hideTip})});
@@ -364,7 +382,8 @@ function openPick(open){
   const pnl=$("#pickPanel"),b=$("#btnPick");pnl.hidden=!open;b.setAttribute("aria-expanded",open);
   if(open){$("#pickQ").value="";renderPicker();setTimeout(()=>$("#pickQ").focus(),0)}
 }
-function select(p,fly,showDetail){
+function select(p,fly,showDetail,city){
+  if((p||null)!==sel||city)selCity=city||null;
   sel=p||null;
   const h=sel?"#"+slug(sel):"";if(location.hash!==h)history.replaceState(null,"",h||location.pathname+location.search);
   drawProvs();drawMarkers();renderDetail();renderTabla();renderPicker();renderPop();
@@ -392,10 +411,10 @@ function renderTabla(){
   rows.sort((a,b)=>{const x=key[sortK](a),y=key[sortK](b);return (typeof x==="string"?x.localeCompare(y,"es"):x-y)*sortDir});
   const th=(k,t,r)=>`<th class="sort${r?" r":""}" data-k="${k}" aria-sort="${sortK===k?(sortDir>0?"ascending":"descending"):"none"}">${t}${sortK===k?(sortDir>0?" ▲":" ▼"):""}</th>`;
   $("#tabla").innerHTML=`<table><thead><tr>${th("provincia","Provincia")}${tabT==="Alcaldía"?"<th>Capital</th>":tabT==="Otras"?"<th>Ciudad</th>":""}<th>Lidera</th>${th("lider","%",1)}${th("diff","ADN vs rival",1)}${th("actas","Actas",1)}</tr></thead><tbody>${
-    rows.map(({c,diff})=>`<tr class="click${c.provincia===sel?" on":""}" data-p="${esc(c.provincia)}"><td><b>${esc(c.provincia)}</b></td>${tabT!=="Prefectura"?`<td>${esc(c.territorio)}</td>`:""}
+    rows.map(({c,diff})=>`<tr class="click${c.provincia===sel?" on":""}" data-p="${esc(c.provincia)}" data-c="${c.dignidad==="Alcaldía"?esc(c.territorio):""}"><td><b>${esc(c.provincia)}</b></td>${tabT!=="Prefectura"?`<td>${esc(c.territorio)}</td>`:""}
       <td>${esc(title(c.lider.candidato))}${c.lider.adn?' <b class="tag">ADN</b>':""}</td><td class="r">${fmt(c.lider.pct)}</td>
       <td class="r ${diff==null?"":diff>0?"c-win":"c-lose"}">${c.adn?pp(diff):"sin ADN"}</td><td class="r">${fmt(c.actas_pct)}</td></tr>`).join("")}</tbody></table>`;
-  $("#tabla").querySelectorAll("tr.click").forEach(r=>r.onclick=()=>{select(r.dataset.p,true);$("#map").scrollIntoView({behavior:"smooth",block:"center"})});
+  $("#tabla").querySelectorAll("tr.click").forEach(r=>r.onclick=()=>{select(r.dataset.p,true,false,r.dataset.c||null);$("#map").scrollIntoView({behavior:"smooth",block:"center"})});
   $("#tabla").querySelectorAll("th.sort").forEach(h=>h.onclick=()=>{const k=h.dataset.k;sortDir=sortK===k?-sortDir:(k==="provincia"?1:-1);sortK=k;renderTabla()});
 }
 function renderCortes(){
