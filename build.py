@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Lo ejecuta GitHub Actions cada 5 minutos.
 
-Descarga el feed de resultados de Teleamazonas (datos del CNE), arma las 12
-dignidades (alcaldías y prefecturas de 6 ciudades), calcula el resumen de ADN,
-detecta cambios de líder, agrega un corte al historial y escribe data.json.
+Descarga el feed de resultados de Teleamazonas (datos del CNE) y arma, para las
+24 provincias, la prefectura (23: Galápagos no elige prefecto) y la alcaldía de
+la capital provincial. Calcula el resumen de ADN, detecta cambios de líder,
+agrega un corte al historial cuando cambian los números y escribe data.json.
 Solo usa la biblioteca estándar de Python.
 """
 import json
@@ -15,18 +16,35 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 FEED = "https://origin.teleamazonas.com/Elecciones2027/data/resultados.json"
 ECU = timezone(timedelta(hours=-5))
-ALCALDE, PREFECTO = 18, 17
-CIUDADES = [  # ciudad, provincia, cod_provincia, cod_canton
-    ("Quito", "Pichincha", 17, 60),
-    ("Guayaquil", "Guayas", 9, 390),
-    ("Cuenca", "Azuay", 1, 260),
-    ("Esmeraldas", "Esmeraldas", 8, 560),
-    ("Ambato", "Tungurahua", 18, 135),
-    ("Loja", "Loja", 11, 300),
-]
-COORDS = {"Quito": [-0.1807, -78.4678], "Guayaquil": [-2.1709, -79.9224], "Cuenca": [-2.9001, -79.0059],
-          "Esmeraldas": [0.9682, -79.6517], "Ambato": [-1.2491, -78.6168], "Loja": [-3.9931, -79.2042]}
 MAX_CORTES = 300
+
+# provincia, código CNE, capital, código de cantón, [lat, lon] de la capital
+PROVINCIAS = [
+    ("Azuay", 1, "Cuenca", 260, [-2.9001, -79.0059]),
+    ("Bolívar", 2, "Guaranda", 165, [-1.5926, -79.0010]),
+    ("Cañar", 3, "Azogues", 235, [-2.7397, -78.8486]),
+    ("Carchi", 4, "Tulcán", 5, [0.8119, -77.7173]),
+    ("Cotopaxi", 5, "Latacunga", 100, [-0.9352, -78.6155]),
+    ("Chimborazo", 6, "Riobamba", 195, [-1.6636, -78.6546]),
+    ("El Oro", 7, "Machala", 350, [-3.2581, -79.9554]),
+    ("Esmeraldas", 8, "Esmeraldas", 560, [0.9682, -79.6517]),
+    ("Guayas", 9, "Guayaquil", 390, [-2.1709, -79.9224]),
+    ("Imbabura", 10, "Ibarra", 30, [0.3517, -78.1223]),
+    ("Loja", 11, "Loja", 300, [-3.9931, -79.2042]),
+    ("Los Ríos", 12, "Babahoyo", 515, [-1.8022, -79.5344]),
+    ("Manabí", 13, "Portoviejo", 440, [-1.0546, -80.4544]),
+    ("Morona Santiago", 14, "Macas", 590, [-2.3087, -78.1114]),
+    ("Napo", 15, "Tena", 620, [-0.9938, -77.8129]),
+    ("Pastaza", 16, "Puyo", 680, [-1.4924, -78.0024]),
+    ("Pichincha", 17, "Quito", 60, [-0.1807, -78.4678]),
+    ("Tungurahua", 18, "Ambato", 135, [-1.2491, -78.6168]),
+    ("Zamora Chinchipe", 19, "Zamora", 655, [-4.0669, -78.9566]),
+    ("Galápagos", 20, "Puerto Baquerizo Moreno", 800, [-0.9017, -89.6103]),
+    ("Sucumbíos", 21, "Nueva Loja", 625, [0.0847, -76.8828]),
+    ("Orellana", 22, "Puerto Francisco de Orellana", 645, [-0.4664, -76.9871]),
+    ("Santo Domingo de los Tsáchilas", 23, "Santo Domingo", 85, [-0.2530, -79.1754]),
+    ("Santa Elena", 24, "Santa Elena", 410, [-2.2262, -80.8584]),
+]
 
 
 def es_adn(p):
@@ -45,16 +63,15 @@ def feed():
             time.sleep(5)
 
 
-def carrera(l, ciudad, provincia, dig):
-    cands = sorted([{"candidato": c["nombre"].upper(), "partido": c["partido"].strip(), "votos": None,
+def carrera(l, dignidad, prov, capital):
+    cands = sorted([{"candidato": c["nombre"].upper(), "partido": c["partido"].strip(),
                      "pct": c["porcentaje"], "adn": es_adn(c["partido"])} for c in l["candidatos"]],
                    key=lambda c: -c["pct"])
     lider = cands[0]
     seg = cands[1] if len(cands) > 1 else None
     adn = next((c for c in cands if c["adn"]), None)
-    label = "Alcaldía" if dig == ALCALDE else "Prefectura"
-    return {"id": f"{label}-{ciudad}", "fuente": "Teleamazonas (datos CNE)", "dignidad": label,
-            "territorio": ciudad if dig == ALCALDE else provincia, "ciudad": ciudad,
+    return {"id": f"{dignidad}-{prov}", "dignidad": dignidad, "provincia": prov,
+            "territorio": capital if dignidad == "Alcaldía" else prov,
             "candidatos": cands, "lider": lider,
             "margen_pp": round(lider["pct"] - seg["pct"], 2) if seg else None,
             "adn": adn, "adn_posicion": cands.index(adn) + 1 if adn else None,
@@ -62,32 +79,41 @@ def carrera(l, ciudad, provincia, dig):
             "corte": (l.get("actualizado") or "").replace("T", " ")[:16]}
 
 
+def resumen(cs):
+    gana = [c for c in cs if c["lider"]["adn"]]
+    pierde = [c for c in cs if c["adn"] and not c["lider"]["adn"]]
+    con = [c["adn"]["pct"] for c in cs if c["adn"]]
+    return {"ganando": len(gana), "perdiendo": len(pierde), "sin_candidato": len(cs) - len(gana) - len(pierde),
+            "total": len(cs), "pct_adn": round(sum(con) / len(con), 2) if con else 0}
+
+
 def main():
     d = feed()
     idx = {}
     for g in d["dignidades"]:
-        dig = PREFECTO if g["id"] == "prefectos" else ALCALDE
+        dig = "Prefectura" if g["id"] == "prefectos" else "Alcaldía"
         for l in g["lugares"]:
             prov, canton = (int(x) for x in l["id"].split("-")[1:3])
-            idx[(dig, prov, canton if dig == ALCALDE else 0)] = l
+            idx[(dig, prov, canton)] = l
     carreras = []
-    for dig in (ALCALDE, PREFECTO):
-        for ciudad, provincia, cp, cc in CIUDADES:
-            l = idx.get((dig, cp, cc if dig == ALCALDE else 0))
-            if l and l.get("candidatos"):
-                carreras.append(carrera(l, ciudad, provincia, dig))
+    for prov, cp, capital, cc, _ in PROVINCIAS:
+        p = idx.get(("Prefectura", cp, 0))
+        if p and p.get("candidatos"):
+            carreras.append(carrera(p, "Prefectura", prov, capital))
+        a = idx.get(("Alcaldía", cp, cc))
+        if a and a.get("candidatos"):
+            carreras.append(carrera(a, "Alcaldía", prov, capital))
     if not carreras:
         raise SystemExit("Feed sin datos")
 
-    gana = [c for c in carreras if c["lider"]["adn"]]
-    pierde = [c for c in carreras if c["adn"] and not c["lider"]["adn"]]
-    con = [c["adn"]["pct"] for c in carreras if c["adn"]]
-    resumen = {"ganando": len(gana), "perdiendo": len(pierde),
-               "sin_candidato": len(carreras) - len(gana) - len(pierde), "total": len(carreras),
-               "pct_adn": round(sum(con) / len(con), 2) if con else 0}
+    pref = [c for c in carreras if c["dignidad"] == "Prefectura"]
+    alc = [c for c in carreras if c["dignidad"] == "Alcaldía"]
+    res = {"todas": resumen(carreras), "prefecturas": resumen(pref), "alcaldias": resumen(alc)}
 
     cortes_path = BASE / "cortes.json"
     cortes = json.loads(cortes_path.read_text()) if cortes_path.exists() else []
+    if cortes and "prefecturas" not in cortes[-1]:
+        cortes = []  # historial del formato anterior (6 ciudades): se reinicia
     prev = cortes[-1]["carreras"] if cortes else {}
     cambios = []
     for c in carreras:
@@ -96,24 +122,26 @@ def main():
             cambios.append(f"{c['dignidad']} {c['territorio']}: {c['lider']['candidato'].title()} supera a {antes.title()}")
 
     ahora = datetime.now(ECU).strftime("%Y-%m-%dT%H:%M:%S")
-    corte = {"t": ahora, "ganando": resumen["ganando"], "perdiendo": resumen["perdiendo"],
-             "pct_adn": resumen["pct_adn"], "cambios": cambios,
+    corte = {"t": ahora, "ganando": res["todas"]["ganando"], "perdiendo": res["todas"]["perdiendo"],
+             "prefecturas": res["prefecturas"]["ganando"], "alcaldias": res["alcaldias"]["ganando"],
+             "pct_adn": res["todas"]["pct_adn"], "cambios": cambios,
              "actas_prom": round(sum(c["actas_pct"] for c in carreras) / len(carreras), 2),
              "carreras": {c["id"]: {"actas_pct": c["actas_pct"], "lider": c["lider"]["candidato"],
                                     "lider_pct": c["lider"]["pct"], "lider_adn": c["lider"]["adn"],
                                     "adn_pct": (c["adn"] or {}).get("pct")} for c in carreras}}
-
-    # Solo se guarda un corte nuevo si los números cambiaron (evita cortes repetidos)
     if not cortes or cortes[-1]["carreras"] != corte["carreras"]:
         cortes.append(corte)
         cortes = cortes[-MAX_CORTES:]
         cortes_path.write_text(json.dumps(cortes, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
+    provs = [{"provincia": p, "capital": cap, "coords": ll} for p, _, cap, _, ll in PROVINCIAS]
     snap = {"actualizado": ahora, "feed_generado": d.get("generado"), "carreras": carreras,
-            "adn": resumen, "cambios": cambios}
-    (BASE / "data.json").write_text(json.dumps({"snap": snap, "cortes": cortes, "coords": COORDS},
+            "resumen": res, "cambios": cambios}
+    (BASE / "data.json").write_text(json.dumps({"snap": snap, "cortes": cortes, "provincias": provs},
                                                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(ahora, f"ADN lidera {resumen['ganando']}/{resumen['total']}", "cambios:", cambios or "ninguno")
+    print(ahora, f"ADN lidera {res['prefecturas']['ganando']}/{res['prefecturas']['total']} prefecturas y "
+                 f"{res['alcaldias']['ganando']}/{res['alcaldias']['total']} alcaldías de capitales",
+          "| cambios:", cambios or "ninguno")
 
 
 if __name__ == "__main__":
