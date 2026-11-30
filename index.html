@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Resultados preliminares de alcaldías y prefecturas de Quito, Guayaquil, Cuenca, Esmeraldas, Ambato y Loja, y el desempeño de ADN.">
+<style>body{margin:0}[hidden]{display:none!important}.chip.act{background:var(--adn);color:var(--card);border-color:var(--adn);font-weight:600}.chip.act:disabled{opacity:.6;cursor:wait}</style>
+<title>Seccionales 2027 en vivo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: estado arriba, KPIs de ADN, mapa navegable + ficha de la ciudad, cortes y tabla abajo */
+:root{--bg:#f4f5f8;--card:#ffffff;--ink:#14161b;--ink2:#5a606c;--line:#e1e4ea;--track:#eceef3;
+--gray:#b2b7c1;--lead:#6b7280;--adn:#6a3fd1;--adn-soft:#e6ddfb;--prov:#e9ebf0;--prov2:#dfe2e8;--sea:#eef2f7;
+--win:#1d7a4c;--lose:#b0393a;--warn:#946300;--acc:#2f6fdb;
+--f-display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;--f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1015;--card:#161921;--ink:#eceef3;--ink2:#9ba2ae;--line:#2a2e38;--track:#22262f;
+--gray:#4b515d;--lead:#8c94a2;--adn:#a68bff;--adn-soft:#3a2d66;--prov:#1d2029;--prov2:#242833;--sea:#12151b;--win:#4cc38a;--lose:#ff7d7d;--warn:#e3b341;--acc:#6ea3ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1015;--card:#161921;--ink:#eceef3;--ink2:#9ba2ae;--line:#2a2e38;--track:#22262f;
+--gray:#4b515d;--lead:#8c94a2;--adn:#a68bff;--adn-soft:#3a2d66;--prov:#1d2029;--prov2:#242833;--sea:#12151b;--win:#4cc38a;--lose:#ff7d7d;--warn:#e3b341;--acc:#6ea3ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body)}
+.wrap{max-width:1400px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}h2{font-size:16px;margin:0 0 10px}.muted{color:var(--ink2)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 20px;flex-wrap:wrap;margin-bottom:14px}
+.status{display:flex;gap:6px 16px;align-items:center;font-size:12px;color:var(--ink2);flex-wrap:wrap}.status b{color:var(--ink);font-variant-numeric:tabular-nums}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.alert{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card));border-radius:10px;padding:9px 14px;margin-bottom:12px;font-size:13px}
+.alert.hot{border-color:var(--lose);background:color-mix(in srgb,var(--lose) 12%,var(--card))}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.4fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.kpi .l{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font:600 32px/1.15 var(--f-display);font-variant-numeric:tabular-nums}.kpi .s{font-size:12px;color:var(--ink2)}
+.kpi.win .v{color:var(--win)}.kpi.lose .v{color:var(--lose)}
+.main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--ink2)}.chip[aria-pressed="true"]{border-color:var(--adn);box-shadow:inset 0 0 0 1px var(--adn);font-weight:600}
+.chip:focus-visible,.zbtn:focus-visible,.mkr:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--sea);overflow:hidden;touch-action:none}
+#map{display:block;width:100%;height:auto;aspect-ratio:1/1;max-height:640px;cursor:grab;user-select:none}
+#map.drag{cursor:grabbing}
+.prov{fill:var(--prov);stroke:var(--card);stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill .3s}
+.prov.ours{fill:var(--prov2);cursor:pointer}.prov.ours.adn{fill:var(--adn-soft)}
+.prov.ours:hover{fill:color-mix(in srgb,var(--adn) 30%,var(--prov2))}
+.prov.sel{stroke:var(--adn);stroke-width:2}
+.mkr{cursor:pointer}.mkr rect{fill:var(--card);stroke:var(--line);stroke-width:1}
+.mkr.sel rect{stroke:var(--adn);stroke-width:2.5}
+.mkr text{font:600 13px var(--f-body);fill:var(--ink)}
+.dot{fill:var(--gray);stroke:var(--card);stroke-width:2}.dot.adn{fill:var(--adn)}
+.pin{fill:var(--ink)}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
+.zbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 18px/1 var(--f-body);cursor:pointer}
+.legend{position:absolute;left:10px;bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;color:var(--ink2);line-height:1.6;max-width:calc(100% - 20px)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.det h2{font-size:22px;margin:0}.det .sub{color:var(--ink2);font-size:12px}
+.race{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.race header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.race h3{margin:0;font-size:15px}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pill.win{color:var(--win);border-color:color-mix(in srgb,var(--win) 40%,var(--line))}.pill.lose{color:var(--lose);border-color:color-mix(in srgb,var(--lose) 40%,var(--line))}.pill.none{color:var(--ink2)}
+.lead{font-size:13px;color:var(--ink2);margin-bottom:8px}.lead b{color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 60px;align-items:center;gap:10px;padding:3px 4px;border-radius:6px}
+.row:hover{background:var(--track)}
+.nm{display:block;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt{display:block;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:10px;font-weight:700;color:var(--card);background:var(--adn);padding:0 4px;border-radius:3px;margin-right:4px;letter-spacing:.03em}
+.track{height:12px;background:var(--track);border-radius:0 4px 4px 0}
+.bar{height:100%;background:var(--gray);border-radius:0 4px 4px 0;min-width:2px}.bar.l{background:var(--lead)}.bar.adn{background:var(--adn)}
+.val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.prog{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:8px}.prog b{color:var(--ink)}
+.ptrack{height:6px;background:var(--track);border-radius:3px;margin:4px 0}.ptrack div{height:100%;background:var(--acc);border-radius:3px}
+.src{font-size:11px;color:var(--ink2)}
+.evo{margin-top:10px}.evo .cap{font-size:12px;color:var(--ink2);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.evo .cap i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:4px}
+.evo svg{width:100%;height:auto;display:block}
+.evo .ax{stroke:var(--line)}.evo .gr{stroke:var(--line);stroke-dasharray:2 3}.evo .tx{fill:var(--ink2);font-size:10px}
+.evo .ln{fill:none;stroke-width:2}.evo .ln.adn{stroke:var(--adn)}.evo .ln.lid{stroke:var(--lead)}
+.evo circle{stroke:var(--card);stroke-width:2}.evo .hit{fill:transparent}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;z-index:50;max-width:260px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11px;color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.r{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--track)}
+.c-win{color:var(--win);font-weight:600}.c-lose{color:var(--lose);font-weight:600}
+.spark{width:100%;height:46px;display:block}.spark .ln{fill:none;stroke:var(--adn);stroke-width:2}.spark .ar{fill:color-mix(in srgb,var(--adn) 16%,transparent)}
+footer{font-size:12px;color:var(--ink2);margin-top:22px;max-width:90ch}
+@media (max-width:1000px){.main,.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi:last-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Elecciones Seccionales 2027 · Alcaldes y Prefectos</h1>
+    <div class="muted">Quito, Guayaquil, Cuenca, Esmeraldas, Ambato y Loja. Toca una ciudad o su provincia en el mapa.</div></div>
+    <div class="status"><span>Datos del: <b id="sCorte">—</b> (<span id="sAge">—</span>)</span><span>Cortes guardados: <b id="sN">—</b></span><span id="sMsg" aria-live="polite"></span><button class="chip act" id="btnAct" type="button">Actualizar</button></div>
+  </div>
+  <div id="alerts"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="main">
+    <div>
+      <div class="chips" id="chips" role="group" aria-label="Ciudades"></div>
+      <div class="mapbox">
+        <svg id="map" role="img" aria-label="Mapa de Ecuador continental con las seis ciudades"><g id="provs"></g><g id="mks"></g></svg>
+        <div class="zoom"><button class="zbtn" id="zin" aria-label="Acercar">+</button><button class="zbtn" id="zout" aria-label="Alejar">−</button><button class="zbtn" id="zreset" aria-label="Ver todo Ecuador" style="font-size:13px">⤢</button></div>
+        <div class="legend"><span class="sw" style="background:var(--adn)"></span>ADN lidera · <span class="sw" style="background:var(--gray)"></span>otro partido lidera<br>Punto izquierdo = Alcaldía · derecho = Prefectura · provincia morada = ADN lidera la prefectura</div>
+      </div>
+    </div>
+    <div class="panel det" id="det" aria-live="polite"></div>
+  </div>
+  <div class="two">
+    <section class="panel"><h2>Historial de cortes</h2><div class="tw" id="cortes"></div></section>
+    <section class="panel"><h2>Las 12 dignidades</h2><div class="tw" id="tabla"></div></section>
+  </div>
+  <footer>Fuente: Consejo Nacional Electoral (elecciones2027.cne.gob.ec), vía el feed de resultados de Teleamazonas, que publica los datos del CNE (porcentajes). Los datos se descargan automáticamente cada 5 minutos; el botón Actualizar trae el último disponible. Se guarda un corte nuevo cada vez que cambian los números.
+  Resultados preliminares, no oficiales. ADN se fundó en 2024, así que no tenía ninguna de estas dignidades. Límites provinciales: geoBoundaries (CC0).</footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script>
+function app(D){
+"use strict";
+const M=D.mapa, $=s=>document.querySelector(s), NS="http://www.w3.org/2000/svg";
+const fmt=x=>x==null?"—":x.toFixed(2).replace(".",",")+"%";
+const pp=x=>x==null?"—":(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(2).replace(".",",")+" pp";
+const title=s=>(s||"").toLowerCase().replace(/(^|\s|-)\S/g,m=>m.toUpperCase());
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hhmm=t=>t?t.slice(11,16):"—";
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+let sel="Quito"; try{sel=localStorage.getItem("ciudad")||"Quito"}catch(e){}
+if(!D.coords[sel]) sel="Quito";
+const tip=$("#tip");
+const showTip=(e,h)=>{tip.innerHTML=h;tip.hidden=false;tip.style.left=Math.min(e.clientX+12,innerWidth-270)+"px";tip.style.top=(e.clientY+12)+"px"};
+const hideTip=()=>{tip.hidden=true};
+const race=id=>D.snap.carreras.find(c=>c.id===id);
+const provOf=city=>{const p=race("Prefectura-"+city);return p?p.territorio:""};
+function estado(c){
+  if(!c) return {cls:"none",txt:"sin datos"};
+  if(c.lider&&c.lider.adn) return {cls:"win",txt:"▲ ADN lidera "+pp(c.margen_pp)};
+  if(c.adn) return {cls:"lose",txt:"▼ ADN "+c.adn_posicion+".º, "+pp(c.adn.pct-c.lider.pct)};
+  return {cls:"none",txt:"○ ADN sin candidato"};
+}
+
+/* ---------- mapa SVG navegable ---------- */
+const svg=$("#map"), proj=([lat,lon])=>[(lon-M.minlon)*M.k,(M.maxlat-lat)*M.k];
+const full={x:-20,y:-20,w:M.w+40,h:M.h+40}; let vb=window.__vb||{...full};
+function setVB(v){vb=v;window.__vb=v;svg.setAttribute("viewBox",`${v.x} ${v.y} ${v.w} ${v.h}`);scaleMarkers()}
+function pxPerUnit(){const r=svg.getBoundingClientRect();return r.width/vb.w||1}
+function scaleMarkers(){const s=1/pxPerUnit();document.querySelectorAll("#mks .mkr").forEach(g=>{g.setAttribute("transform",`translate(${g.dataset.x},${g.dataset.y}) scale(${s})`)})}
+let anim=null;
+function animateTo(t){cancelAnimationFrame(anim);const f={...vb},t0=performance.now(),dur=matchMedia("(prefers-reduced-motion: reduce)").matches?0:600;
+  const step=n=>{const k=dur?Math.min(1,(n-t0)/dur):1,e=1-Math.pow(1-k,3);
+    setVB({x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,w:f.w+(t.w-f.w)*e,h:f.h+(t.h-f.h)*e});if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function zoomAt(f,cx,cy){const w=Math.min(full.w*1.2,Math.max(40,vb.w*f)),h=w*vb.h/vb.w;
+  setVB({x:cx-(cx-vb.x)*w/vb.w,y:cy-(cy-vb.y)*h/vb.h,w,h})}
+function focusCity(c){const [x,y]=proj(D.coords[c]);const w=Math.min(vb.w,240);animateTo({x:x-w/2,y:y-w/2,w,h:w})}
+function drawProvs(){
+  const g=$("#provs");g.innerHTML="";
+  const ours={};Object.keys(D.coords).forEach(c=>{ours[norm(provOf(c))]=c});
+  M.provs.forEach(p=>{const path=document.createElementNS(NS,"path");path.setAttribute("d",p.d);
+    const city=ours[norm(p.name)];
+    let cls="prov";
+    if(city){const pr=race("Prefectura-"+city);cls+=" ours"+(pr&&pr.lider&&pr.lider.adn?" adn":"")+(city===sel?" sel":"");
+      path.addEventListener("click",()=>select(city,true));
+      path.addEventListener("mousemove",e=>showTip(e,`<b>Prefectura de ${esc(p.name)}</b><br>Lidera ${esc(title(pr.lider.candidato))} ${fmt(pr.lider.pct)}`));
+      path.addEventListener("mouseleave",hideTip);}
+    else{path.addEventListener("mousemove",e=>showTip(e,esc(p.name)));path.addEventListener("mouseleave",hideTip)}
+    path.setAttribute("class",cls);g.appendChild(path)});
+}
+function drawMarkers(){
+  const g=$("#mks");g.innerHTML="";
+  Object.keys(D.coords).forEach(city=>{
+    const [x,y]=proj(D.coords[city]), a=race("Alcaldía-"+city), p=race("Prefectura-"+city);
+    const w=46+city.length*7.6;
+    const m=document.createElementNS(NS,"g");m.setAttribute("class","mkr"+(city===sel?" sel":""));m.dataset.x=x;m.dataset.y=y;
+    m.setAttribute("tabindex","0");m.setAttribute("role","button");m.setAttribute("aria-label",city);
+    m.innerHTML=`<circle class="pin" r="3"/><g transform="translate(-${w/2},-36)"><rect width="${w}" height="26" rx="13"/>
+      <circle class="dot ${a&&a.lider&&a.lider.adn?"adn":""}" cx="14" cy="13" r="6"/><circle class="dot ${p&&p.lider&&p.lider.adn?"adn":""}" cx="24" cy="13" r="6"/>
+      <text x="36" y="17.5">${esc(city)}</text></g>`;
+    m.addEventListener("click",()=>select(city,true));
+    m.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(city,true)}});
+    const t=c=>c?`${c.dignidad}: <b>${esc(title(c.lider.candidato))}</b> ${fmt(c.lider.pct)}`:"";
+    m.addEventListener("mousemove",e=>showTip(e,`<b>${esc(city)}</b><br>${t(a)}<br>${t(p)}`));m.addEventListener("mouseleave",hideTip);
+    g.appendChild(m)});
+  scaleMarkers();
+}
+// pan y zoom
+let drag=null;
+svg.addEventListener("pointerdown",e=>{if(e.target.closest(".mkr"))return;drag={x:e.clientX,y:e.clientY,vb:{...vb},moved:false};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3){drag.moved=true;svg.classList.add("drag");hideTip()}
+  if(drag.moved){const s=1/pxPerUnit();setVB({...drag.vb,x:drag.vb.x-dx*s,y:drag.vb.y-dy*s})}});
+const endDrag=()=>{if(drag&&drag.moved){svg.addEventListener("click",ev=>ev.stopPropagation(),{capture:true,once:true})}drag=null;svg.classList.remove("drag")};
+svg.addEventListener("pointerup",endDrag);svg.addEventListener("pointercancel",endDrag);
+svg.addEventListener("wheel",e=>{e.preventDefault();const r=svg.getBoundingClientRect(),cx=vb.x+(e.clientX-r.left)/r.width*vb.w,cy=vb.y+(e.clientY-r.top)/r.height*vb.h;
+  zoomAt(e.deltaY>0?1.2:1/1.2,cx,cy)},{passive:false});
+$("#zin").onclick=()=>zoomAt(1/1.5,vb.x+vb.w/2,vb.y+vb.h/2);
+$("#zout").onclick=()=>zoomAt(1.5,vb.x+vb.w/2,vb.y+vb.h/2);
+$("#zreset").onclick=()=>animateTo(full);
+addEventListener("resize",scaleMarkers);
+
+/* ---------- ficha de la ciudad ---------- */
+function evoChart(id){
+  const pts=D.cortes.map(k=>({t:k.t,r:k.carreras[id]})).filter(x=>x.r);
+  if(pts.length<2) return `<div class="evo"><div class="cap">La evolución aparece desde el 2.º corte (cada 15 min).</div></div>`;
+  const W=460,H=130,PL=32,PR=10,PT=10,PB=22;
+  const vals=pts.flatMap(p=>[p.r.lider_pct,p.r.adn_pct].filter(v=>v!=null));
+  let lo=Math.floor(Math.min(...vals)/5)*5,hi=Math.ceil(Math.max(...vals)/5)*5;if(hi-lo<10)hi=lo+10;
+  const x=i=>PL+i*(W-PL-PR)/(pts.length-1),y=v=>PT+(hi-v)/(hi-lo)*(H-PT-PB);
+  const path=k=>pts.map((p,i)=>p.r[k]==null?null:`${x(i).toFixed(1)},${y(p.r[k]).toFixed(1)}`).filter(Boolean).map((s,i)=>(i?"L":"M")+s).join("");
+  const hasAdn=pts.some(p=>p.r.adn_pct!=null),leaderIsAdn=pts[pts.length-1].r.lider_adn;
+  let g="";[lo,(lo+hi)/2,hi].forEach(v=>g+=`<line class="gr" x1="${PL}" x2="${W-PR}" y1="${y(v)}" y2="${y(v)}"/><text class="tx" x="${PL-4}" y="${y(v)+3}" text-anchor="end">${Math.round(v)}%</text>`);
+  g+=`<line class="ax" x1="${PL}" x2="${W-PR}" y1="${H-PB}" y2="${H-PB}"/><text class="tx" x="${PL}" y="${H-6}">${hhmm(pts[0].t)}</text><text class="tx" x="${W-PR}" y="${H-6}" text-anchor="end">${hhmm(pts[pts.length-1].t)}</text>`;
+  if(!leaderIsAdn)g+=`<path class="ln lid" d="${path("lider_pct")}"/>`;
+  if(hasAdn)g+=`<path class="ln adn" d="${path("adn_pct")}"/>`;
+  const last=pts.length-1,lr=pts[last].r;
+  if(hasAdn&&lr.adn_pct!=null)g+=`<circle cx="${x(last)}" cy="${y(lr.adn_pct)}" r="4" fill="var(--adn)"/>`;
+  if(!leaderIsAdn)g+=`<circle cx="${x(last)}" cy="${y(lr.lider_pct)}" r="4" fill="var(--lead)"/>`;
+  const step=(W-PL-PR)/(pts.length-1);pts.forEach((p,i)=>g+=`<rect class="hit" data-i="${i}" x="${x(i)-step/2}" y="${PT}" width="${step}" height="${H-PT-PB}"/>`);
+  return `<div class="evo"><div class="cap"><span><i style="background:var(--adn)"></i>ADN</span>${leaderIsAdn?"":`<span><i style="background:var(--lead)"></i>Líder actual</span>`}<span>% por corte</span></div><svg viewBox="0 0 ${W} ${H}" data-id="${esc(id)}" role="img" aria-label="Evolución por corte">${g}</svg></div>`;
+}
+function raceBlock(c,label){
+  if(!c)return `<div class="race"><header><h3>${label}</h3><span class="pill none">sin datos</span></header></div>`;
+  const e=estado(c),max=Math.max(...c.candidatos.map(x=>x.pct),1),top=c.candidatos.slice(0,6),rest=c.candidatos.slice(6);
+  const rows=top.map((x,i)=>`<div class="row" data-tip="${esc(title(x.candidato)+" · "+title(x.partido)+" · "+(x.votos!=null?x.votos.toLocaleString("es-EC")+" votos · ":"")+fmt(x.pct))}">
+    <div style="min-width:0"><span class="nm">${esc(title(x.candidato))}</span><span class="pt">${x.adn?'<b class="tag">ADN</b>':""}${esc(title(x.partido))}</span></div>
+    <div class="track"><div class="bar ${x.adn?"adn":i===0?"l":""}" style="width:${(100*x.pct/max).toFixed(1)}%"></div></div><div class="val">${fmt(x.pct)}</div></div>`).join("");
+  const more=rest.length?`<div class="src" style="padding:3px 4px">+${rest.length} candidatos más (${fmt(rest.reduce((s,x)=>s+x.pct,0))})</div>`:"";
+  return `<div class="race"><header><h3>${label} · ${esc(c.territorio)}</h3><span class="pill ${e.cls}">${e.txt}</span></header>
+   <div class="lead">Lidera <b>${esc(title(c.lider.candidato))}</b> (${esc(title(c.lider.partido))})</div>${rows}${more}
+   <div class="prog"><span>Actas escrutadas</span><b>${fmt(c.actas_pct)}</b></div><div class="ptrack"><div style="width:${c.actas_pct}%"></div></div>
+   <div class="src">Fuente: ${esc(c.fuente||"CNE")}${c.corte?" · corte "+esc(c.corte):""}</div>${evoChart(c.id)}</div>`;
+}
+function renderDetail(){
+  const a=race("Alcaldía-"+sel),p=race("Prefectura-"+sel);
+  $("#det").innerHTML=`<h2>${esc(sel)}</h2><div class="sub">Provincia de ${esc(p?p.territorio:"")}</div>${raceBlock(a,"Alcaldía")}${raceBlock(p,"Prefectura")}`;
+  $("#det").querySelectorAll(".row").forEach(r=>{r.onmousemove=e=>showTip(e,esc(r.dataset.tip));r.onmouseleave=hideTip});
+  $("#det").querySelectorAll("svg[data-id]").forEach(s=>{const id=s.dataset.id,pts=D.cortes.map(k=>({t:k.t,r:k.carreras[id]})).filter(x=>x.r);
+    s.querySelectorAll(".hit").forEach(h=>{h.onmousemove=e=>{const q=pts[+h.dataset.i];showTip(e,`<b>Corte ${hhmm(q.t)}</b><br>Líder: ${esc(title(q.r.lider))} ${fmt(q.r.lider_pct)}<br>ADN: ${fmt(q.r.adn_pct)}<br>Actas: ${fmt(q.r.actas_pct)}`)};h.onmouseleave=hideTip})});
+}
+function renderChips(){
+  $("#chips").innerHTML=Object.keys(D.coords).map(c=>`<button class="chip" aria-pressed="${c===sel}" data-c="${esc(c)}">${esc(c)}</button>`).join("")+`<button class="chip" data-c="__all">Todo Ecuador</button>`;
+  $("#chips").querySelectorAll("button").forEach(b=>b.onclick=()=>b.dataset.c==="__all"?animateTo(full):select(b.dataset.c,true));
+}
+function select(city,fly){sel=city;try{localStorage.setItem("ciudad",city)}catch(e){}drawProvs();drawMarkers();renderChips();renderDetail();if(fly)focusCity(city)}
+
+/* ---------- resumen, cortes y tabla ---------- */
+function renderKpis(){
+  const a=D.snap.adn,ks=D.cortes;let spark;
+  if(ks.length>1){const W=300,H=46,mx=a.total||12,x=i=>4+i*(W-8)/(ks.length-1),y=v=>H-4-(v/mx)*(H-8);
+    const d=ks.map((k,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(k.ganando).toFixed(1)}`).join("");
+    spark=`<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Dignidades que lidera ADN por corte"><path class="ar" d="${d}L${x(ks.length-1)},${H}L${x(0)},${H}Z"/><path class="ln" d="${d}"/></svg>`;}
+  else spark=`<div class="s" style="margin-top:8px">La tendencia aparece desde el 2.º corte.</div>`;
+  $("#kpis").innerHTML=`<div class="kpi win"><div class="l">ADN lidera</div><div class="v">${a.ganando}</div><div class="s">de ${a.total} dignidades</div></div>
+   <div class="kpi lose"><div class="l">ADN va detrás</div><div class="v">${a.perdiendo}</div><div class="s">compite pero no lidera</div></div>
+   <div class="kpi"><div class="l">Sin candidato ADN</div><div class="v">${a.sin_candidato}</div><div class="s">no presentó candidato</div></div>
+   <div class="kpi"><div class="l">Voto ADN promedio</div><div class="v">${fmt(a.pct_adn)}</div><div class="s">media de sus candidatos</div></div>
+   <div class="kpi"><div class="l">Dignidades que lidera ADN, por corte</div>${spark}</div>`;
+}
+function renderCortes(){
+  const ks=[...D.cortes].reverse();
+  $("#cortes").innerHTML=`<table><thead><tr><th>Corte</th><th class="r">ADN lidera</th><th class="r">Detrás</th><th class="r">Prom. ADN</th><th class="r">Actas prom.</th><th>Cambios de líder</th></tr></thead><tbody>${
+   ks.map((k,i)=>{const pr=ks[i+1],dg=pr?k.ganando-pr.ganando:0;return `<tr><td><b>${hhmm(k.t)}</b> <span class="src">${k.t.slice(8,10)}/${k.t.slice(5,7)}</span></td>
+   <td class="r">${k.ganando}${dg?` <span class="${dg>0?"c-win":"c-lose"}">(${dg>0?"+":""}${dg})</span>`:""}</td><td class="r">${k.perdiendo}</td><td class="r">${fmt(k.pct_adn)}</td><td class="r">${fmt(k.actas_prom)}</td>
+   <td>${k.cambios&&k.cambios.length?esc(k.cambios.join(" · ")):'<span class="src">—</span>'}</td></tr>`}).join("")}</tbody></table>`;
+}
+function renderTabla(){
+  $("#tabla").innerHTML=`<table><thead><tr><th>Dignidad</th><th>Territorio</th><th>Lidera</th><th class="r">%</th><th class="r">ADN vs rival</th><th class="r">Actas</th></tr></thead><tbody>${
+   D.snap.carreras.map(c=>{const diff=c.adn?(c.lider.adn?c.margen_pp:c.adn.pct-c.lider.pct):null;
+    return `<tr class="click" data-c="${esc(c.ciudad)}"><td>${esc(c.dignidad)}</td><td><b>${esc(c.territorio)}</b></td><td>${esc(title(c.lider.candidato))}${c.lider.adn?' <b class="tag">ADN</b>':""}</td>
+    <td class="r">${fmt(c.lider.pct)}</td><td class="r ${diff==null?"":diff>0?"c-win":"c-lose"}">${c.adn?pp(diff):"—"}</td><td class="r">${fmt(c.actas_pct)}</td></tr>`}).join("")}</tbody></table>`;
+  $("#tabla").querySelectorAll("tr.click").forEach(r=>r.onclick=()=>{select(r.dataset.c,true);$("#map").scrollIntoView({behavior:"smooth",block:"center"})});
+}
+function renderAlerts(){
+  const s=D.snap;let h="";
+  if(s.cambios&&s.cambios.length)h+=`<div class="alert hot">⚠ Cambio de líder en el último corte: ${esc(s.cambios.join(" · "))}</div>`;
+  const nt=s.carreras.filter(c=>(c.fuente||"CNE")!=="CNE").length;
+  $("#alerts").innerHTML=h;
+}
+$("#sCorte").textContent=hhmm(D.snap.actualizado)+" del "+D.snap.actualizado.slice(8,10)+"/"+D.snap.actualizado.slice(5,7);
+$("#sN").textContent=D.cortes.length;
+setVB(vb);renderAlerts();renderKpis();drawProvs();drawMarkers();renderChips();renderDetail();renderCortes();renderTabla();
+requestAnimationFrame(scaleMarkers);
+}
+(function(){
+let first=true;const $=s=>document.querySelector(s);
+function edad(){const t=window.__stamp;if(!t)return;const m=Math.max(0,Math.round((Date.now()-new Date(t+"-05:00"))/60000));
+  $("#sAge").textContent=m<1?"hace menos de 1 min":m===1?"hace 1 min":`hace ${m} min`}
+async function cargar(manual){
+  const b=$("#btnAct");b.disabled=true;b.textContent="Actualizando…";
+  try{
+    const ok=r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()};
+    const [d,m]=await Promise.all([fetch("data.json?t="+Date.now(),{cache:"no-store"}).then(ok),
+      window.__mapa?Promise.resolve(window.__mapa):fetch("mapa.json").then(ok)]);
+    window.__mapa=m;d.mapa=m;
+    const nuevo=d.snap.actualizado!==window.__stamp;window.__stamp=d.snap.actualizado;
+    if(nuevo||first){const old=$("#map"),fresh=old.cloneNode(false);fresh.innerHTML='<g id="provs"></g><g id="mks"></g>';old.replaceWith(fresh);app(d)}
+    $("#sMsg").textContent=manual?(nuevo&&!first?"Hay datos nuevos":"Ya tienes el último dato"):"";
+    first=false;edad();
+  }catch(e){$("#sMsg").textContent="No se pudo actualizar. Revisa tu conexión e intenta de nuevo."}
+  finally{b.disabled=false;b.textContent="Actualizar"}
+}
+$("#btnAct").addEventListener("click",()=>cargar(true));
+cargar(false);setInterval(()=>cargar(false),60000);setInterval(edad,20000);
+})();
+</script>
+
+</body></html>
