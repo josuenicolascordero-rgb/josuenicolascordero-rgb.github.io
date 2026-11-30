@@ -1,12 +1,16 @@
 name: Actualizar resultados
 
+# Corre en bucle: actualiza cada 5 minutos durante ~5 h 45 min y al final se
+# vuelve a lanzar sola. Así no depende de la Mac ni del horario de GitHub
+# (que en repositorios nuevos puede no activarse). El horario queda como respaldo.
 on:
   schedule:
-    - cron: "*/5 * * * *"   # cada 5 minutos (GitHub puede retrasarlo unos minutos)
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: actualizar
@@ -15,14 +19,31 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-      - name: Descargar resultados y armar data.json
-        run: python3 build.py
-      - name: Guardar si hubo cambios
+      - name: Actualizar cada 5 minutos
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "elecciones-bot"
           git config user.email "elecciones-bot@users.noreply.github.com"
-          git add data.json cortes.json
-          git diff --cached --quiet || (git commit -m "Corte $(TZ=America/Guayaquil date +'%d/%m %H:%M')" && git push)
+          fin=$((SECONDS + 20700))
+          while [ $SECONDS -lt $fin ]; do
+            git pull -q --rebase -X theirs origin main || git rebase --abort || true
+            if python3 build.py; then
+              git add data.json cortes.json
+              if ! git diff --cached --quiet; then
+                git commit -q -m "Corte $(TZ=America/Guayaquil date +'%d/%m %H:%M')"
+                git push -q origin main || { git pull -q --rebase -X theirs origin main && git push -q origin main; } || echo "push falló; se reintenta en el próximo ciclo"
+              fi
+            else
+              echo "build.py falló; se reintenta en el próximo ciclo"
+            fi
+            sleep 300
+          done
+      - name: Relanzar el bucle
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run actualizar.yml --ref main -R "${{ github.repository }}"
